@@ -806,36 +806,28 @@ function drawBanners() {
     }
   });
 
-  // Live drag + infinite swipe support
-  let sx = 0, dx = 0, dragging = false;
+  // One-swipe-per-slide handler (prevents free dragging / over-sensitivity)
+  let sx = 0, dx = 0;
   cr.addEventListener('touchstart', e => {
     clearInterval(bnTimer);
-    dragging = true;
     sx = e.touches[0].clientX;
     dx = 0;
-    bnTrack.style.transition = 'none';
   }, { passive: true });
   cr.addEventListener('touchmove', e => {
-    if (!dragging) return;
     dx = e.touches[0].clientX - sx;
-    // Wrap seamlessly when dragging left from the first slide
-    if (bnIdx === 0 && dx > 0) {
-      bnIdx = arr.length;
-      sx = e.touches[0].clientX;
-      dx = 0;
-    }
-    bnTrack.style.transform = `translateX(${-bnIdx * BN_STEP + dx}px)`;
   }, { passive: true });
   cr.addEventListener('touchend', () => {
-    if (!dragging) return;
-    dragging = false;
-    if (dx < -40) {
+    if (dx < -55) {
       goBanner(bnIdx + 1, true);
-    } else if (dx > 40) {
-      goBanner(Math.max(0, bnIdx - 1), true);
-    } else {
-      goBanner(bnIdx, true);
+    } else if (dx > 55) {
+      if (bnIdx === 0) {
+        goBanner(arr.length, false);
+        requestAnimationFrame(() => goBanner(arr.length - 1, true));
+      } else {
+        goBanner(bnIdx - 1, true);
+      }
     }
+    dx = 0;
     startBannerAuto();
   }, { passive: true });
 
