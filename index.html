@@ -1119,36 +1119,43 @@ function getDailyCode(ddmmyy) {
 }
 
 function initGate() {
-  const todayKey = getTodayKey();
-  const unlockedDay = localStorage.getItem('dp_gate_day');
   const gateEl = $('#gate');
-  if (unlockedDay === todayKey) {
-    gateEl.hidden = true;
-    return;
-  }
-  gateEl.hidden = false;
   const inp = $('#gate_inp');
   const err = $('#gate_err');
   const btn = $('#gate_btn');
+
+  const showGate = () => {
+    inp.value = '';
+    err.textContent = '';
+    gateEl.hidden = false;
+  };
+
   const check = () => {
     const val = inp.value.trim();
-    const expected = getDailyCode(todayKey);
+    const expected = getDailyCode(getTodayKey());
     if (val === expected) {
-      localStorage.setItem('dp_gate_day', todayKey);
       gateEl.hidden = true;
       err.textContent = '';
+      inp.blur();
     } else {
       err.textContent = 'รหัสไม่ถูกต้อง กรุณาลองใหม่';
       inp.value = '';
       inp.focus();
     }
   };
+
+  showGate();
   btn.onclick = check;
   inp.onkeydown = e => { if (e.key === 'Enter') check(); };
   inp.oninput = () => {
     err.textContent = '';
     if (inp.value.length === 6) check();
   };
+
+  // Re-lock whenever the app is reopened from the background
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') showGate();
+  });
 }
 
 applyType();
