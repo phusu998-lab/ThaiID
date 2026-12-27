@@ -23,7 +23,8 @@ body{position:fixed;inset:0;overflow:hidden;background:transparent;font-family:"
 svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em}
 #app{position:fixed;inset:0;background:var(--bg);overflow:hidden}
 @media(min-width:520px){#app{inset:0 auto 0 50%;width:402px;margin-left:-201px;box-shadow:0 0 40px #1a1f4d22}}
-.scr{position:absolute;inset:0;overflow:auto;display:none;padding-bottom:140px}
+.scr{position:absolute;inset:0;overflow:auto;display:none;padding-bottom:140px;scrollbar-width:none;-ms-overflow-style:none}
+.scr::-webkit-scrollbar{display:none}
 .scr.on{display:block}
 .hd{background:#31378B;color:#fff;padding:max(calc(env(safe-area-inset-top,0px) + 1px),14px) 10px 26px}
 .row{display:flex;align-items:center;height:38px}
@@ -1036,12 +1037,6 @@ function doNav(i) {
         <div class="dr" id="st_pf"><i class="ki">${ic(P.u)}</i><div style="flex:1"><b>แก้ไขโปรไฟล์และรูปบัตร</b><small>ชื่อ รูปถ่าย รูปบัตรหน้า-หลัง</small></div></div>
         <div class="dr" id="st_m"><i class="ki">${ic(P.d)}</i><div style="flex:1"><b>แก้ไขแบนเนอร์และประกาศ</b><small>อัปโหลดรูป แก้ไขข้อความ</small></div></div>
         <div class="dr" id="st_dm"><i class="ki">${ic(P.d)}</i><div style="flex:1"><b>จัดการรูปเอกสาร</b><small>เพิ่ม/ลบรูปของแต่ละหมวดเอกสาร</small></div></div>
-      </div>` : '';
-    $('#st').innerHTML = `
-      <h2 class="dt">การตั้งค่า</h2>
-      ${admin}
-      <div class="dg">
-        <div class="dr" id="st_pc"><i class="kg">${ic(I.lk)}</i><div style="flex:1"><b>เปลี่ยนรหัสผ่าน</b><small>เปลี่ยนรหัสผ่านในรูปแบบ PIN</small></div></div>
       </div>
       <div class="dg">
         <div class="dr" style="cursor:default"><i class="ki">${ic('<path d="M4 7V4h16v3M9 20h6M12 4v16"/>')}</i><div style="flex:1"><b>ขนาดและน้ำหนักตัวอักษร</b><small>ปรับขนาดและความหนาของข้อความทั้งแอป</small></div></div>
@@ -1053,6 +1048,12 @@ function doNav(i) {
           <div class="slr-h"><b>ความหนาตัวอักษร</b><span id="tw_v">${+S.tw||400}</span></div>
           <input type="range" id="tw_r" min="400" max="700" step="100" value="${+S.tw||400}">
         </div>
+      </div>` : '';
+    $('#st').innerHTML = `
+      <h2 class="dt">การตั้งค่า</h2>
+      ${admin}
+      <div class="dg">
+        <div class="dr" id="st_pc"><i class="kg">${ic(I.lk)}</i><div style="flex:1"><b>เปลี่ยนรหัสผ่าน</b><small>เปลี่ยนรหัสผ่านในรูปแบบ PIN</small></div></div>
       </div>
       <div class="dg">
         <div class="dr" id="st_bio"><i class="ki">${ic(I.fp)}</i><div style="flex:1"><b>ใช้งานด้วยอัตลักษณ์บุคคล</b><small>การเข้าถึงด้วยอัตลักษณ์ เช่น ลายนิ้วมือ ใบหน้า</small></div><div class="tg${bioOn ? ' on' : ''}"></div></div>
@@ -1069,8 +1070,6 @@ function doNav(i) {
         <div class="dr" id="st_lo"><i class="kgr">${ic(I.lo)}</i><div style="flex:1"><b>ออกจากระบบ</b></div></div>
       </div>`;
     $('#st_pc').onclick = changePin;
-    $('#ts_r').oninput = e => { S.tscale = +e.target.value; $('#ts_v').textContent = Math.round(S.tscale * 100) + '%'; applyType(); save(); };
-    $('#tw_r').oninput = e => { S.tw = +e.target.value; $('#tw_v').textContent = S.tw; applyType(); save(); };
     $('#st_bio').onclick = () => { S.bio = !S.bio; save(); doNav(4); };
     $('#st_nt').onclick = () => { S.noti = !(S.noti !== false); save(); doNav(4); };
     $('#st_lo').onclick = () => { LK = true; paint(); doNav(0); toast('ออกจากระบบแล้ว'); };
@@ -1078,6 +1077,8 @@ function doNav(i) {
       $('#st_pf').onclick = edit;
       $('#st_m').onclick = () => editMedia();
       $('#st_dm').onclick = manageDocsModal;
+      $('#ts_r').oninput = e => { S.tscale = +e.target.value; $('#ts_v').textContent = Math.round(S.tscale * 100) + '%'; applyType(); save(); };
+      $('#tw_r').oninput = e => { S.tw = +e.target.value; $('#tw_v').textContent = S.tw; applyType(); save(); };
     }
   }
   drawN();
@@ -1123,28 +1124,42 @@ function initGate() {
   const inp = $('#gate_inp');
   const err = $('#gate_err');
   const btn = $('#gate_btn');
+  const ONE_HOUR = 60 * 60 * 1000;
 
-  const showGate = () => {
-    inp.value = '';
-    err.textContent = '';
-    gateEl.hidden = false;
+  const isUnlocked = () => {
+    const todayKey = getTodayKey();
+    const savedDay = localStorage.getItem('dp_gate_day');
+    const savedAt = parseInt(localStorage.getItem('dp_gate_ts') || '0', 10);
+    return savedDay === todayKey && (Date.now() - savedAt) < ONE_HOUR;
   };
+
+  const lockIfExpired = () => {
+    if (isUnlocked()) {
+      gateEl.hidden = true;
+    } else {
+      gateEl.hidden = false;
+      inp.value = '';
+      err.textContent = '';
+    }
+  };
+
+  lockIfExpired();
 
   const check = () => {
     const val = inp.value.trim();
-    const expected = getDailyCode(getTodayKey());
+    const todayKey = getTodayKey();
+    const expected = getDailyCode(todayKey);
     if (val === expected) {
+      localStorage.setItem('dp_gate_day', todayKey);
+      localStorage.setItem('dp_gate_ts', String(Date.now()));
       gateEl.hidden = true;
       err.textContent = '';
-      inp.blur();
     } else {
       err.textContent = 'รหัสไม่ถูกต้อง กรุณาลองใหม่';
       inp.value = '';
       inp.focus();
     }
   };
-
-  showGate();
   btn.onclick = check;
   inp.onkeydown = e => { if (e.key === 'Enter') check(); };
   inp.oninput = () => {
@@ -1152,9 +1167,8 @@ function initGate() {
     if (inp.value.length === 6) check();
   };
 
-  // Re-lock whenever the app is reopened from the background
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') showGate();
+    if (document.visibilityState === 'visible') lockIfExpired();
   });
 }
 
