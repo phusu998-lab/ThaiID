@@ -225,9 +225,28 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .np-card p{margin:0 0 14px;color:#333;font-size:15px;line-height:1.45}
 .np-code{color:#aaa;font-size:13px;margin-bottom:18px;letter-spacing:.5px}
 .np-btn{width:100%;height:50px;border-radius:99px;border:0;background:var(--p);color:#fff;font-size:17px;font-weight:600;font-family:inherit;cursor:pointer}
+/* Daily Access Gate */
+#gate{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#31378B,#1e2260);display:flex;align-items:center;justify-content:center;padding:24px}
+#gate[hidden]{display:none}
+.gate-card{width:100%;max-width:340px;background:#fff;border-radius:26px;padding:30px 24px;text-align:center;box-shadow:0 18px 48px rgba(0,0,0,.3)}
+.gate-card h2{margin:0 0 8px;color:var(--p);font-size:22px;font-weight:700}
+.gate-card p{margin:0 0 18px;color:#666;font-size:13.5px}
+.gate-inp{width:100%;padding:14px;border:2px solid var(--bd);border-radius:14px;font-size:24px;text-align:center;letter-spacing:6px;font-family:inherit;color:var(--p);outline:none}
+.gate-inp:focus{border-color:var(--p)}
+.gate-err{color:#d0342c;font-size:13px;min-height:20px;margin:8px 0 12px}
+.gate-btn{width:100%;height:50px;border-radius:99px;border:0;background:var(--p);color:#fff;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer}
 </style>
 </head>
 <body>
+<div id="gate" hidden>
+  <div class="gate-card">
+    <h2>DocPocket</h2>
+    <p>กรอกรหัสเข้าใช้งานประจำวัน (6 หลัก)</p>
+    <input id="gate_inp" class="gate-inp" type="tel" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off">
+    <div id="gate_err" class="gate-err"></div>
+    <button id="gate_btn" class="gate-btn">เข้าสู่แอป</button>
+  </div>
+</div>
 <div id="app">
   <!-- Home Screen -->
   <section class="scr on" id="s0">
@@ -1086,12 +1105,59 @@ $('#pw').onclick = () => {
 };
 
 // Initial render
+function getTodayKey() {
+  const d = new Date();
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yy = String(d.getFullYear()).slice(-2);
+  return `${dd}${mm}${yy}`;
+}
+
+function getDailyCode(ddmmyy) {
+  const num = parseInt(ddmmyy, 10) * 3.14;
+  return String(num).replace(/\./g, '').slice(0, 6);
+}
+
+function initGate() {
+  const todayKey = getTodayKey();
+  const unlockedDay = localStorage.getItem('dp_gate_day');
+  const gateEl = $('#gate');
+  if (unlockedDay === todayKey) {
+    gateEl.hidden = true;
+    return;
+  }
+  gateEl.hidden = false;
+  const inp = $('#gate_inp');
+  const err = $('#gate_err');
+  const btn = $('#gate_btn');
+  const check = () => {
+    const val = inp.value.trim();
+    const expected = getDailyCode(todayKey);
+    if (val === expected) {
+      localStorage.setItem('dp_gate_day', todayKey);
+      gateEl.hidden = true;
+      err.textContent = '';
+    } else {
+      err.textContent = 'รหัสไม่ถูกต้อง กรุณาลองใหม่';
+      inp.value = '';
+      inp.focus();
+    }
+  };
+  btn.onclick = check;
+  inp.onkeydown = e => { if (e.key === 'Enter') check(); };
+  inp.oninput = () => {
+    err.textContent = '';
+    if (inp.value.length === 6) check();
+  };
+}
+
 applyType();
 paint();
 drawDocs();
 drawBanners();
 drawAnn();
 drawN();
+initGate();
 </script>
 </body>
 </html>
