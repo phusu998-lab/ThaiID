@@ -746,22 +746,51 @@ function viewDocFullscreen(title, imgs) {
   const m = document.createElement('div');
   m.className = 'md';
   m.style.background = 'rgba(0,0,0,0.45)';
-  const render = () => {
-    m.innerHTML = `
-      <button class="xb" id="vbk">✕</button>
-      ${imgs.length > 1 ? `<button class="xb" id="vnx" style="right:64px">›</button>` : ''}
-      ${imgs.length > 1 ? `<div class="vn" style="top:auto;bottom:24px">${idx + 1} / ${imgs.length}</div>` : ''}
-      <div class="rot" style="width:${ah - 180}px;height:${aw - 72}px;transform:translate(-50%,-50%) rotate(90deg);display:flex;align-items:center;justify-content:center;pointer-events:none">
-        <img src="${imgs[idx]}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;background:transparent;box-shadow:0 12px 32px rgba(0,0,0,.35);pointer-events:auto">
-      </div>`;
-    m.querySelector('#vbk').onclick = () => m.remove();
-    const nx = m.querySelector('#vnx');
-    if (nx) nx.onclick = e => { e.stopPropagation(); idx = (idx + 1) % imgs.length; render(); };
+  const w = ah - 180, h = aw - 72;
+  m.innerHTML = `
+    <button class="xb" id="vbk">✕</button>
+    ${imgs.length > 1 ? `<button class="xb" id="vnx" style="right:64px">›</button>` : ''}
+    ${imgs.length > 1 ? `<div class="vn" id="vcnt" style="top:auto;bottom:24px">1 / ${imgs.length}</div>` : ''}
+    <div id="vwrap" style="position:absolute;left:50%;top:50%;width:${w}px;height:${h}px;transform:translate(-50%,-50%) rotate(90deg);overflow:hidden;border-radius:12px">
+      <div id="vtrack" style="display:flex;width:${w * imgs.length}px;height:${h}px;transition:transform .35s cubic-bezier(.25,.8,.25,1);will-change:transform">
+        ${imgs.map(src => `<div style="flex:none;width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:center">
+          <img src="${src}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;background:transparent;box-shadow:0 12px 32px rgba(0,0,0,.35)">
+        </div>`).join('')}
+      </div>
+    </div>`;
+
+  const track = m.querySelector('#vtrack');
+  const cnt = m.querySelector('#vcnt');
+  const go = i => {
+    idx = Math.max(0, Math.min(imgs.length - 1, i));
+    track.style.transform = `translateX(-${idx * w}px)`;
+    if (cnt) cnt.textContent = `${idx + 1} / ${imgs.length}`;
   };
+
+  // Swipe up/down on screen slides between rotated document photos
+  let sy = 0, dy = 0;
+  m.addEventListener('touchstart', e => {
+    if (imgs.length <= 1) return;
+    sy = e.touches[0].clientY;
+    dy = 0;
+  }, { passive: true });
+  m.addEventListener('touchmove', e => {
+    if (imgs.length <= 1) return;
+    dy = e.touches[0].clientY - sy;
+  }, { passive: true });
+  m.addEventListener('touchend', () => {
+    if (imgs.length <= 1) return;
+    if (dy < -50 && idx < imgs.length - 1) go(idx + 1);
+    else if (dy > 50 && idx > 0) go(idx - 1);
+    dy = 0;
+  }, { passive: true });
+
+  const nx = m.querySelector('#vnx');
+  if (nx) nx.onclick = e => { e.stopPropagation(); go((idx + 1) % imgs.length); };
+  m.querySelector('#vbk').onclick = () => m.remove();
   m.addEventListener('click', e => {
     if (e.target === m || e.target.id === 'vbk') m.remove();
   });
-  render();
   a.appendChild(m);
 }
 
