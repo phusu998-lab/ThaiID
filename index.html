@@ -787,6 +787,12 @@ function goBanner(i, animate = true) {
 
 function drawBanners() {
   const arr = S.bn;
+  if (!arr.length) {
+    cr.innerHTML = '';
+    dts.innerHTML = '';
+    clearInterval(bnTimer);
+    return;
+  }
   const makeSlide = (src, i) =>
     src ? `<div class="sl"><img src="${src}" alt=""></div>`
         : `<div class="sl ${i % 2 ? 's1' : 's2'}">${i % 2 ? 'จัดระเบียบเอกสารของคุณ<br>ไว้ในที่เดียว' : 'DocPocket<br>กระเป๋าเอกสารส่วนตัว'}</div>`;
@@ -939,20 +945,31 @@ function edit() {
 // Banners & announcements editor (hidden settings)
 function editMedia() {
   if ($('.ep')) return;
+  const syncAnnInputs = m => {
+    S.an.forEach((a, i) => {
+      const t = m.querySelector(`[data-ant="${i}"]`);
+      const b = m.querySelector(`[data-anb="${i}"]`);
+      const d = m.querySelector(`[data-and="${i}"]`);
+      if (t) a.t = t.value.trim();
+      if (b) a.b = b.value.trim();
+      if (d) a.d = d.value.trim();
+    });
+  };
   const m = document.createElement('div');
   m.className = 'md';
   m.innerHTML = `<div class="ep">
     <h3>แก้ไขแบนเนอร์และประกาศ</h3>
-    <label class="f">แบนเนอร์ (3 ภาพ)</label>
+    <div class="mrow"><label class="f" style="margin:0">แบนเนอร์ (${S.bn.length} ภาพ)</label><button class="bt2" id="bn_add">+ เพิ่มแบนเนอร์</button></div>
     ${S.bn.map((src, i) => `
       <div class="mrow">
         <div class="th">${src ? `<img src="${src}" alt="">` : `แบนเนอร์ ${i + 1}`}</div>
         <div class="rt">
           <label class="bt2">อัปโหลด<input type="file" data-bn="${i}" accept="image/*" hidden></label>
-          <button class="bt2" data-bnc="${i}">ลบ</button>
+          <button class="bt2" data-bnc="${i}">ลบรูป</button>
+          <button class="bt2" data-bnd="${i}">ลบ</button>
         </div>
       </div>`).join('')}
-    <label class="f">ประกาศทั้งหมด (3 รายการ)</label>
+    <div class="mrow" style="margin-top:14px"><label class="f" style="margin:0">ประกาศทั้งหมด (${S.an.length} รายการ)</label><button class="bt2" id="an_add">+ เพิ่มประกาศ</button></div>
     ${S.an.map((a, i) => `
       <div class="mrow col">
         <input data-ant="${i}" value="${E(a.t)}" placeholder="หัวข้อประกาศ ${i + 1}">
@@ -963,28 +980,44 @@ function editMedia() {
           <div class="rt">
             <label class="bt2">เพิ่มรูป<input type="file" data-ani="${i}" accept="image/*" hidden></label>
             <button class="bt2" data-anic="${i}">ลบรูป</button>
+            <button class="bt2" data-andl="${i}">ลบ</button>
           </div>
         </div>
       </div>`).join('')}
     <div class="eb"><button id="msv" class="pr">บันทึก</button><button id="mcx">ปิด</button></div>
   </div>`;
   $('#app').appendChild(m);
+  $('#bn_add').onclick = () => { syncAnnInputs(m); S.bn.push(''); save(); drawBanners(); m.remove(); editMedia(); };
   m.querySelectorAll('[data-bn]').forEach(inp => inp.onchange = e => {
     const fl = e.target.files[0];
-    if (fl) rs(fl, 900, 300, u => { S.bn[+inp.dataset.bn] = u; save(); drawBanners(); m.remove(); editMedia(); });
+    if (fl) rs(fl, 900, 300, u => { syncAnnInputs(m); S.bn[+inp.dataset.bn] = u; save(); drawBanners(); m.remove(); editMedia(); });
   });
-  m.querySelectorAll('[data-bnc]').forEach(b => b.onclick = () => { S.bn[+b.dataset.bnc] = ''; save(); drawBanners(); m.remove(); editMedia(); });
+  m.querySelectorAll('[data-bnc]').forEach(b => b.onclick = () => { syncAnnInputs(m); S.bn[+b.dataset.bnc] = ''; save(); drawBanners(); m.remove(); editMedia(); });
+  m.querySelectorAll('[data-bnd]').forEach(b => b.onclick = () => {
+    if (S.bn.length <= 1) return toast('ต้องมีแบนเนอร์อย่างน้อย 1 รายการ');
+    syncAnnInputs(m);
+    S.bn.splice(+b.dataset.bnd, 1);
+    save(); drawBanners(); m.remove(); editMedia();
+  });
+  $('#an_add').onclick = () => {
+    syncAnnInputs(m);
+    const d = new Date();
+    const today = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear() + 543}`;
+    S.an.push({ t: 'ประกาศใหม่', b: '', d: today, img: '' });
+    save(); drawAnn(); m.remove(); editMedia();
+  };
   m.querySelectorAll('[data-ani]').forEach(inp => inp.onchange = e => {
     const fl = e.target.files[0];
-    if (fl) rs(fl, 800, 500, u => { S.an[+inp.dataset.ani].img = u; save(); drawAnn(); m.remove(); editMedia(); });
+    if (fl) rs(fl, 800, 500, u => { syncAnnInputs(m); S.an[+inp.dataset.ani].img = u; save(); drawAnn(); m.remove(); editMedia(); });
   });
-  m.querySelectorAll('[data-anic]').forEach(b => b.onclick = () => { S.an[+b.dataset.anic].img = ''; save(); drawAnn(); m.remove(); editMedia(); });
+  m.querySelectorAll('[data-anic]').forEach(b => b.onclick = () => { syncAnnInputs(m); S.an[+b.dataset.anic].img = ''; save(); drawAnn(); m.remove(); editMedia(); });
+  m.querySelectorAll('[data-andl]').forEach(b => b.onclick = () => {
+    syncAnnInputs(m);
+    S.an.splice(+b.dataset.andl, 1);
+    save(); drawAnn(); m.remove(); editMedia();
+  });
   $('#msv').onclick = () => {
-    S.an.forEach((a, i) => {
-      a.t = m.querySelector(`[data-ant="${i}"]`).value.trim();
-      a.b = m.querySelector(`[data-anb="${i}"]`).value.trim();
-      a.d = m.querySelector(`[data-and="${i}"]`).value.trim();
-    });
+    syncAnnInputs(m);
     save(); drawAnn(); m.remove(); toast('บันทึกแล้ว');
   };
   $('#mcx').onclick = () => m.remove();
