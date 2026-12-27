@@ -74,10 +74,9 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .mg i{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--l);color:var(--p);font-size:30px;margin:0 auto 5px}
 .mg .dis{color:var(--mu)}
 .mg .dis i{opacity:.45}
-.cr{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:40px;padding:0 40px;margin-top:21px;scrollbar-width:none}
-.cr::-webkit-scrollbar{display:none}
-.cr::after{content:"";flex:none;width:20px}
-.sl{flex:none;width:322px;height:75px;border-radius:13px;scroll-snap-align:start;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;text-align:center;line-height:1.4;overflow:hidden}
+.cr{overflow:hidden;padding:0 40px;margin-top:21px;touch-action:pan-y}
+.cr-track{display:flex;gap:20px;transition:transform .6s cubic-bezier(.25,.8,.25,1);will-change:transform}
+.sl{flex:none;width:322px;height:75px;border-radius:13px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;text-align:center;line-height:1.4;overflow:hidden}
 .sl img{width:100%;height:100%;object-fit:cover;border-radius:13px;display:block}
 .s1{background:linear-gradient(120deg,#23286a,#303891)}
 .s2{background:linear-gradient(120deg,#1f2a78,#5a74d6)}
@@ -769,40 +768,81 @@ $('#l3').innerHTML = docs.slice(0, 5).map((d, i) => `
 // Banners & Announcements
 const cr = $('#cr'), dts = $('#dts');
 let bnTimer = null;
+let bnIdx = 0;
+let bnTrack = null;
+const BN_STEP = 342; // 322px slide + 20px gap
+
+function updateBnDots(i) {
+  const real = ((i % S.bn.length) + S.bn.length) % S.bn.length;
+  dts.querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === real));
+}
+
+function goBanner(i, animate = true) {
+  if (!bnTrack) return;
+  bnIdx = i;
+  bnTrack.style.transition = animate ? 'transform .6s cubic-bezier(.25,.8,.25,1)' : 'none';
+  bnTrack.style.transform = `translateX(-${bnIdx * BN_STEP}px)`;
+  updateBnDots(bnIdx);
+}
+
 function drawBanners() {
   const arr = S.bn;
   const makeSlide = (src, i) =>
     src ? `<div class="sl"><img src="${src}" alt=""></div>`
         : `<div class="sl ${i % 2 ? 's1' : 's2'}">${i % 2 ? 'จัดระเบียบเอกสารของคุณ<br>ไว้ในที่เดียว' : 'DocPocket<br>กระเป๋าเอกสารส่วนตัว'}</div>`;
-  // Append a clone of the first slide so swiping past the 3rd banner continues right seamlessly
-  cr.innerHTML = arr.map((src, i) => makeSlide(src, i)).join('') + makeSlide(arr[0], 0);
+  cr.innerHTML = `<div class="cr-track">${arr.map((src, i) => makeSlide(src, i)).join('')}${makeSlide(arr[0], 0)}</div>`;
+  bnTrack = cr.querySelector('.cr-track');
   dts.innerHTML = arr.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('');
+
+  bnTrack.addEventListener('transitionend', () => {
+    if (bnIdx >= arr.length) {
+      goBanner(0, false);
+    }
+  });
+
+  // Live drag + infinite swipe support
+  let sx = 0, dx = 0, dragging = false;
+  cr.addEventListener('touchstart', e => {
+    clearInterval(bnTimer);
+    dragging = true;
+    sx = e.touches[0].clientX;
+    dx = 0;
+    bnTrack.style.transition = 'none';
+  }, { passive: true });
+  cr.addEventListener('touchmove', e => {
+    if (!dragging) return;
+    dx = e.touches[0].clientX - sx;
+    // Wrap seamlessly when dragging left from the first slide
+    if (bnIdx === 0 && dx > 0) {
+      bnIdx = arr.length;
+      sx = e.touches[0].clientX;
+      dx = 0;
+    }
+    bnTrack.style.transform = `translateX(${-bnIdx * BN_STEP + dx}px)`;
+  }, { passive: true });
+  cr.addEventListener('touchend', () => {
+    if (!dragging) return;
+    dragging = false;
+    if (dx < -40) {
+      goBanner(bnIdx + 1, true);
+    } else if (dx > 40) {
+      goBanner(Math.max(0, bnIdx - 1), true);
+    } else {
+      goBanner(bnIdx, true);
+    }
+    startBannerAuto();
+  }, { passive: true });
+
+  goBanner(0, false);
   startBannerAuto();
 }
+
 function startBannerAuto() {
   clearInterval(bnTimer);
-  const step = 342;
-  const count = S.bn.length;
   bnTimer = setInterval(() => {
-    const curIdx = Math.round(cr.scrollLeft / step);
-    const nextIdx = curIdx + 1;
-    cr.scrollTo({ left: nextIdx * step, behavior: 'smooth' });
-    // Once the slide onto the cloned first banner completes, jump silently back to index 0
-    if (nextIdx >= count) {
-      setTimeout(() => {
-        if (Math.round(cr.scrollLeft / step) >= count) {
-          cr.scrollTo({ left: 0, behavior: 'auto' });
-        }
-      }, 650);
-    }
+    goBanner(bnIdx + 1, true);
   }, 7000);
 }
-cr.addEventListener('touchstart', () => clearInterval(bnTimer), { passive: true });
-cr.addEventListener('touchend', () => startBannerAuto(), { passive: true });
-cr.addEventListener('scroll', () => {
-  const i = Math.round(cr.scrollLeft / 342) % S.bn.length;
-  dts.querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === i));
-});
 
 function drawAnn() {
   $('#ans').innerHTML = S.an.map(a => `
