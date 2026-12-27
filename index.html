@@ -170,6 +170,10 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .dr i.kg{background:#e9f6ec;color:#38a852}
 .dr i.kr{background:#fdeceb;color:#e0453a}
 .dr i.kgr{background:#f1f1f4;color:#444}
+.slr{padding:12px 16px;border-top:1px solid #f0f0f4}
+.slr-h{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;margin-bottom:6px}
+.slr-h span{color:var(--mu);font-size:12px}
+.slr input[type=range]{width:100%;accent-color:var(--p);cursor:pointer}
 .tg{width:48px;height:28px;border-radius:99px;background:#c5c5ce;position:relative;flex:none;transition:background .2s}
 .tg::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
 .tg.on{background:#2b23b8}
@@ -337,7 +341,9 @@ let S = {
   pin: '00000000',
   docs: {},
   bio: false,
-  noti: true
+  noti: true,
+  tscale: 1,
+  tw: 400
 };
 
 try {
@@ -354,6 +360,33 @@ if (!S.an || !Array.isArray(S.an)) {
 if (!S.bn || !Array.isArray(S.bn)) S.bn = ['', '', ''];
 if (!S.pin || S.pin.length !== 8) S.pin = '00000000';
 if (!S.docs || typeof S.docs !== 'object') S.docs = {};
+if (!S.tscale) S.tscale = 1;
+if (!S.tw) S.tw = 400;
+
+function applyType() {
+  const sc = +S.tscale || 1;
+  const w = +S.tw || 400;
+  $('#app').style.fontWeight = w;
+  document.documentElement.style.setProperty('--ts', sc);
+  document.documentElement.style.setProperty('--tw', w);
+  let st = $('#ty_st');
+  if (!st) {
+    st = document.createElement('style');
+    st.id = 'ty_st';
+    document.head.appendChild(st);
+  }
+  st.textContent = `
+    .sh h3{font-size:${(18*sc).toFixed(1)}px;font-weight:${Math.min(700, w+200)}}
+    .an .h b{font-size:${(14*sc).toFixed(1)}px;font-weight:${Math.min(700, w+200)}}
+    .an p{font-size:${(12*sc).toFixed(1)}px;font-weight:${w}}
+    .dr b{font-size:${(15*sc).toFixed(1)}px;font-weight:${Math.min(700, w+100)}}
+    .dr small{font-size:${(11.5*sc).toFixed(1)}px;font-weight:${w}}
+    .mg{font-size:${(13*sc).toFixed(1)}px;font-weight:${w}}
+    .tx b{font-size:${(16*sc).toFixed(1)}px;font-weight:${Math.min(700, w+200)}}
+    .pt{font-size:${(17*sc).toFixed(1)}px;font-weight:${Math.min(700, w+100)}}
+    .pk button{font-size:${(30*sc).toFixed(1)}px;font-weight:${Math.min(700, w+100)}}
+  `;
+}
 
 const save = () => {
   try {
@@ -992,6 +1025,17 @@ function doNav(i) {
         <div class="dr" id="st_pc"><i class="kg">${ic(I.lk)}</i><div style="flex:1"><b>เปลี่ยนรหัสผ่าน</b><small>เปลี่ยนรหัสผ่านในรูปแบบ PIN</small></div></div>
       </div>
       <div class="dg">
+        <div class="dr" style="cursor:default"><i class="ki">${ic('<path d="M4 7V4h16v3M9 20h6M12 4v16"/>')}</i><div style="flex:1"><b>ขนาดและน้ำหนักตัวอักษร</b><small>ปรับขนาดและความหนาของข้อความทั้งแอป</small></div></div>
+        <div class="slr">
+          <div class="slr-h"><b>ขนาดตัวอักษร</b><span id="ts_v">${Math.round((+S.tscale||1)*100)}%</span></div>
+          <input type="range" id="ts_r" min="0.85" max="1.25" step="0.05" value="${+S.tscale||1}">
+        </div>
+        <div class="slr">
+          <div class="slr-h"><b>ความหนาตัวอักษร</b><span id="tw_v">${+S.tw||400}</span></div>
+          <input type="range" id="tw_r" min="400" max="700" step="100" value="${+S.tw||400}">
+        </div>
+      </div>
+      <div class="dg">
         <div class="dr" id="st_bio"><i class="ki">${ic(I.fp)}</i><div style="flex:1"><b>ใช้งานด้วยอัตลักษณ์บุคคล</b><small>การเข้าถึงด้วยอัตลักษณ์ เช่น ลายนิ้วมือ ใบหน้า</small></div><div class="tg${bioOn ? ' on' : ''}"></div></div>
         <div class="dr" id="st_nt"><i class="ki">${ic(I.bl)}</i><div style="flex:1"><b>การแจ้งเตือน</b><small>รายละเอียดอื่น ๆ ของ แอปพลิเคชัน ThaiD</small></div><div class="tg${notiOn ? ' on' : ''}"></div></div>
         <div class="dr" data-t="ประวัติการลงทะเบียน"><i class="ki">${ic(I.hi)}</i><div style="flex:1"><b>ประวัติการลงทะเบียน</b><small>ประวัติการลงทะเบียนในอุปกรณ์ที่ผ่านมา</small></div></div>
@@ -1006,6 +1050,8 @@ function doNav(i) {
         <div class="dr" id="st_lo"><i class="kgr">${ic(I.lo)}</i><div style="flex:1"><b>ออกจากระบบ</b></div></div>
       </div>`;
     $('#st_pc').onclick = changePin;
+    $('#ts_r').oninput = e => { S.tscale = +e.target.value; $('#ts_v').textContent = Math.round(S.tscale * 100) + '%'; applyType(); save(); };
+    $('#tw_r').oninput = e => { S.tw = +e.target.value; $('#tw_v').textContent = S.tw; applyType(); save(); };
     $('#st_bio').onclick = () => { S.bio = !S.bio; save(); doNav(4); };
     $('#st_nt').onclick = () => { S.noti = !(S.noti !== false); save(); doNav(4); };
     $('#st_lo').onclick = () => { LK = true; paint(); doNav(0); toast('ออกจากระบบแล้ว'); };
@@ -1040,6 +1086,7 @@ $('#pw').onclick = () => {
 };
 
 // Initial render
+applyType();
 paint();
 drawDocs();
 drawBanners();
