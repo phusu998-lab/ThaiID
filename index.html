@@ -90,7 +90,8 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .an .h span{color:var(--mu);font-size:11px}
 .ai{width:22px;height:22px;border-radius:50%;border:2px solid #d9b45b;color:#b08a30;display:grid;place-items:center;font-size:12px;flex:none}
 .an p{margin:8px 0 0;font-size:12px;line-height:17px}
-.ap{display:block;width:100%;height:110px;object-fit:cover;border-radius:10px;margin-top:10px}
+.ap{display:block;width:100%;height:auto;object-fit:cover;border-radius:14px}
+.an.an-img{padding:0;border:0;min-height:0;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .ft{text-align:center;color:var(--mu);font-size:12px;padding:20px 0}
 .fab{position:absolute;right:15px;bottom:calc(var(--nh) + 11px);width:49px;height:49px;border-radius:50%;background:#fff;color:var(--p);border:0;box-shadow:0 3px 14px #0003;font-size:25px;z-index:4;display:grid;place-items:center;cursor:pointer}
 .bn{position:absolute;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid #e6e6ef;display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:max(env(safe-area-inset-bottom,0px),8px);z-index:5}
@@ -843,15 +844,10 @@ function startBannerAuto() {
 }
 
 function drawAnn() {
-  $('#ans').innerHTML = S.an.map(a => `
-    <div class="an">
-      <div class="h">
-        <span class="ai">${ic(FOLD)}</span>
-        <b>${E(a.t)}</b>
-        <span>${E(a.d)} ›</span>
-      </div>
-      <p>${E(a.b)}</p>
-      ${a.img ? `<img class="ap" src="${a.img}" alt="">` : ''}
+  const imgs = S.an.filter(a => a && a.img);
+  $('#ans').innerHTML = imgs.map(a => `
+    <div class="an an-img">
+      <img class="ap" src="${a.img}" alt="">
     </div>`).join('');
 }
 
@@ -937,16 +933,6 @@ function edit() {
 // Banners & announcements editor (hidden settings)
 function editMedia() {
   if ($('.ep')) return;
-  const syncAnnInputs = m => {
-    S.an.forEach((a, i) => {
-      const t = m.querySelector(`[data-ant="${i}"]`);
-      const b = m.querySelector(`[data-anb="${i}"]`);
-      const d = m.querySelector(`[data-and="${i}"]`);
-      if (t) a.t = t.value.trim();
-      if (b) a.b = b.value.trim();
-      if (d) a.d = d.value.trim();
-    });
-  };
   const m = document.createElement('div');
   m.className = 'md';
   m.innerHTML = `<div class="ep">
@@ -961,57 +947,45 @@ function editMedia() {
           <button class="bt2" data-bnd="${i}">ลบ</button>
         </div>
       </div>`).join('')}
-    <div class="mrow" style="margin-top:14px"><label class="f" style="margin:0">ประกาศทั้งหมด (${S.an.length} รายการ)</label><button class="bt2" id="an_add">+ เพิ่มประกาศ</button></div>
+    <div class="mrow" style="margin-top:14px"><label class="f" style="margin:0">ประกาศทั้งหมด (${S.an.length} ภาพ)</label><label class="bt2">+ เพิ่มรูปประกาศ<input type="file" id="an_add_img" accept="image/*" hidden></label></div>
     ${S.an.map((a, i) => `
-      <div class="mrow col">
-        <input data-ant="${i}" value="${E(a.t)}" placeholder="หัวข้อประกาศ ${i + 1}">
-        <input data-anb="${i}" value="${E(a.b)}" placeholder="รายละเอียด">
-        <input data-and="${i}" value="${E(a.d)}" placeholder="วันที่">
-        <div class="mrow">
-          <div class="th">${a.img ? `<img src="${a.img}" alt="">` : 'ไม่มีรูป'}</div>
-          <div class="rt">
-            <label class="bt2">เพิ่มรูป<input type="file" data-ani="${i}" accept="image/*" hidden></label>
-            <button class="bt2" data-anic="${i}">ลบรูป</button>
-            <button class="bt2" data-andl="${i}">ลบ</button>
-          </div>
+      <div class="mrow">
+        <div class="th">${a.img ? `<img src="${a.img}" alt="">` : `ประกาศ ${i + 1}`}</div>
+        <div class="rt">
+          <label class="bt2">เปลี่ยนรูป<input type="file" data-ani="${i}" accept="image/*" hidden></label>
+          <button class="bt2" data-andl="${i}">ลบ</button>
         </div>
       </div>`).join('')}
-    <div class="eb"><button id="msv" class="pr">บันทึก</button><button id="mcx">ปิด</button></div>
+    <div class="eb"><button id="mcx" class="pr">ปิด</button></div>
   </div>`;
   $('#app').appendChild(m);
-  $('#bn_add').onclick = () => { syncAnnInputs(m); S.bn.push(''); save(); drawBanners(); m.remove(); editMedia(); };
+  $('#bn_add').onclick = () => { S.bn.push(''); save(); drawBanners(); m.remove(); editMedia(); };
   m.querySelectorAll('[data-bn]').forEach(inp => inp.onchange = e => {
     const fl = e.target.files[0];
-    if (fl) rs(fl, 900, 300, u => { syncAnnInputs(m); S.bn[+inp.dataset.bn] = u; save(); drawBanners(); m.remove(); editMedia(); });
+    if (fl) rs(fl, 900, 300, u => { S.bn[+inp.dataset.bn] = u; save(); drawBanners(); m.remove(); editMedia(); });
   });
-  m.querySelectorAll('[data-bnc]').forEach(b => b.onclick = () => { syncAnnInputs(m); S.bn[+b.dataset.bnc] = ''; save(); drawBanners(); m.remove(); editMedia(); });
+  m.querySelectorAll('[data-bnc]').forEach(b => b.onclick = () => { S.bn[+b.dataset.bnc] = ''; save(); drawBanners(); m.remove(); editMedia(); });
   m.querySelectorAll('[data-bnd]').forEach(b => b.onclick = () => {
     if (S.bn.length <= 1) return toast('ต้องมีแบนเนอร์อย่างน้อย 1 รายการ');
-    syncAnnInputs(m);
     S.bn.splice(+b.dataset.bnd, 1);
     save(); drawBanners(); m.remove(); editMedia();
   });
-  $('#an_add').onclick = () => {
-    syncAnnInputs(m);
-    const d = new Date();
-    const today = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear() + 543}`;
-    S.an.push({ t: 'ประกาศใหม่', b: '', d: today, img: '' });
-    save(); drawAnn(); m.remove(); editMedia();
+  $('#an_add_img').onchange = e => {
+    const fl = e.target.files[0];
+    if (fl) rs(fl, 900, 700, u => {
+      S.an.push({ img: u });
+      save(); drawAnn(); m.remove(); editMedia();
+      toast('เพิ่มรูปประกาศแล้ว');
+    });
   };
   m.querySelectorAll('[data-ani]').forEach(inp => inp.onchange = e => {
     const fl = e.target.files[0];
-    if (fl) rs(fl, 800, 500, u => { syncAnnInputs(m); S.an[+inp.dataset.ani].img = u; save(); drawAnn(); m.remove(); editMedia(); });
+    if (fl) rs(fl, 900, 700, u => { S.an[+inp.dataset.ani].img = u; save(); drawAnn(); m.remove(); editMedia(); });
   });
-  m.querySelectorAll('[data-anic]').forEach(b => b.onclick = () => { syncAnnInputs(m); S.an[+b.dataset.anic].img = ''; save(); drawAnn(); m.remove(); editMedia(); });
   m.querySelectorAll('[data-andl]').forEach(b => b.onclick = () => {
-    syncAnnInputs(m);
     S.an.splice(+b.dataset.andl, 1);
     save(); drawAnn(); m.remove(); editMedia();
   });
-  $('#msv').onclick = () => {
-    syncAnnInputs(m);
-    save(); drawAnn(); m.remove(); toast('บันทึกแล้ว');
-  };
   $('#mcx').onclick = () => m.remove();
 }
 
