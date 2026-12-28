@@ -42,8 +42,8 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .cd.bk{transform:rotateY(-180deg)}
 .cd::before{content:"";position:absolute;right:-20%;bottom:-45%;width:75%;aspect-ratio:1;border-radius:50%;border:26px solid #ffffff55}
 .wm-wrap{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;z-index:2}
-.wm{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:calc(var(--wmo,.55) * .85);background:repeating-linear-gradient(calc(125deg + var(--wa,0deg)),#ff9e68 0px,#f5e46c 14px,#7be0a8 28px,#6cc4f7 42px,#a28bf5 56px,#eb8fd2 70px,#ff9e68 84px);-webkit-mask-image:var(--wmi);mask-image:var(--wmi);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;transform:translate(var(--wmx,0%),var(--wmy,0%)) scale(var(--wms,1));transform-origin:center center;transition:opacity .25s ease}
-.wm-sheen{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:calc(var(--wmo,.55) * .35);background:linear-gradient(calc(115deg + var(--wa,0deg)),transparent calc(var(--wx,50%) - 32%),rgba(255,255,255,.55) var(--wx,50%),transparent calc(var(--wx,50%) + 32%));-webkit-mask-image:var(--wmi);mask-image:var(--wmi);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;transform:translate(var(--wmx,0%),var(--wmy,0%)) scale(var(--wms,1));transform-origin:center center}
+.wm{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:calc(var(--wmo,.55) * .85);background:linear-gradient(calc(125deg + var(--wa,0deg)),#ff9e68 0%,#f5e46c 14%,#7be0a8 28%,#6cc4f7 42%,#a28bf5 56%,#eb8fd2 70%,#ff9e68 85%,#f5e46c 100%);background-size:220% 220%;background-repeat:no-repeat;background-position:var(--wx,50%) var(--wy,50%);-webkit-mask-image:var(--wmi);mask-image:var(--wmi);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;transform:translate(var(--wmx,0%),var(--wmy,0%)) scale(var(--wms,1));transform-origin:center center;transition:opacity .25s ease}
+.wm-sheen{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:calc(var(--wmo,.55) * .45);background:linear-gradient(calc(115deg + var(--wa,0deg)),transparent calc(var(--wx,50%) - 32%),rgba(255,255,255,.55) var(--wx,50%),transparent calc(var(--wx,50%) + 32%));-webkit-mask-image:var(--wmi);mask-image:var(--wmi);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;transform:translate(var(--wmx,0%),var(--wmy,0%)) scale(var(--wms,1));transform-origin:center center}
 .fl.lk .cd::before,.fl.lk .wm,.fl.lk .wm-sheen{display:none}
 .cd.bk .wm,.cd.bk .wm-sheen{display:none !important}
 .wm-wrap,.wm,.wm-sheen{backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -461,18 +461,52 @@ function gate(cb) {
   else if (cb) cb();
 }
 
+// IndexedDB helper for large images (ID card, watermark PNG, documents, banners)
+const DB_NAME = 'dp_store';
+const DB_STORE = 'kv';
+let idbPromise = null;
+function openIDB() {
+  if (idbPromise) return idbPromise;
+  idbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return idbPromise;
+}
+function idbGet(key) {
+  return openIDB().then(db => new Promise((res, rej) => {
+    const tx = db.transaction(DB_STORE, 'readonly');
+    const req = tx.objectStore(DB_STORE).get(key);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  }));
+}
+function idbSet(key, val) {
+  return openIDB().then(db => new Promise((res, rej) => {
+    const tx = db.transaction(DB_STORE, 'readwrite');
+    const req = tx.objectStore(DB_STORE).put(val, key);
+    req.onsuccess = () => res();
+    req.onerror = () => rej(req.error);
+  }));
+}
+
 const save = () => {
   try {
-    localStorage.setItem('dp_prof', JSON.stringify(S));
-    return 1;
-  } catch (e) {
-    toast('พื้นที่เก็บเต็ม ลองใช้รูปที่เล็กลง');
-    return 0;
-  }
+    // Keep small settings in localStorage for instant boot
+    const lite = { ...S, fimg: '', bimg: '', wmImg: '', ph: '', docs: {}, bn: [], an: [] };
+    localStorage.setItem('dp_prof', JSON.stringify(lite));
+  } catch (e) {}
+  // Persist full state (including all high-res images & PNG watermark) in IndexedDB
+  idbSet('dp_prof_full', S).catch(() => {
+    toast('บันทึกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
+  });
+  return 1;
 };
 
-// Image resizer helper
-function rs(f, mw, mh, cb) {
+// Image resizer helper (supports transparent PNG for watermark)
+function rs(f, mw, mh, cb, keepAlpha = false) {
   const r = new FileReader();
   r.onload = () => {
     const n = new Image();
@@ -482,7 +516,7 @@ function rs(f, mw, mh, cb) {
       c.width = Math.round(n.width * k);
       c.height = Math.round(n.height * k);
       c.getContext('2d').drawImage(n, 0, 0, c.width, c.height);
-      cb(c.toDataURL('image/jpeg', 0.85));
+      cb(keepAlpha ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.85));
     };
     n.src = r.result;
   };
@@ -1381,14 +1415,12 @@ function doNav(i) {
       $('#wm_up').onchange = e => {
         const fl = e.target.files[0];
         if (!fl) return;
-        const r = new FileReader();
-        r.onload = () => {
-          S.wmImg = r.result;
+        rs(fl, 900, 600, u => {
+          S.wmImg = u;
           save();
           paint();
           toast('อัปโหลดลายน้ำ PNG แล้ว');
-        };
-        r.readAsDataURL(fl);
+        }, true);
       };
       $('#wm_cl').onclick = () => {
         S.wmImg = '';
@@ -1497,6 +1529,19 @@ startBannerAuto();
 drawAnn();
 drawN();
 initGate();
+
+// Hydrate full images & watermark PNG from IndexedDB on app open
+idbGet('dp_prof_full').then(data => {
+  if (!data) return;
+  Object.assign(S, data);
+  if (!Array.isArray(S.an)) S.an = [];
+  if (!Array.isArray(S.bn) || !S.bn.length) S.bn = ['', '', ''];
+  applyType();
+  paint();
+  drawDocs();
+  drawBanners();
+  drawAnn();
+}).catch(() => {});
 </script>
 </body>
 </html>
