@@ -810,11 +810,11 @@ function openDoc(id) {
   };
   m.querySelector('#dfv').onclick = () => {
     if (!imgs.length) return toast('ยังไม่มีรูปเอกสารให้แสดง');
-    viewDocFullscreen(d[2], imgs);
+    viewDocFullscreen(d[2], imgs, id === 'birth');
   };
 }
 
-function viewDocFullscreen(title, imgs) {
+function viewDocFullscreen(title, imgs, portrait = false) {
   let idx = 0;
   const a = $('#app');
   const aw = a.clientWidth, ah = a.clientHeight;
@@ -822,12 +822,14 @@ function viewDocFullscreen(title, imgs) {
   m.className = 'md';
   m.style.background = 'rgba(0,0,0,0.45)';
   m.style.touchAction = 'none';
-  const w = ah - 180, h = aw - 72;
+  const w = portrait ? aw - 28 : ah - 180;
+  const h = portrait ? ah - 140 : aw - 72;
+  const rot = portrait ? '' : ' rotate(90deg)';
   m.innerHTML = `
     <button class="xb" id="vbk">✕</button>
     ${imgs.length > 1 ? `<button class="xb" id="vnx" style="right:64px">›</button>` : ''}
     ${imgs.length > 1 ? `<div class="vn" id="vcnt" style="top:auto;bottom:24px">1 / ${imgs.length}</div>` : ''}
-    <div id="vwrap" style="position:absolute;left:50%;top:50%;width:${w}px;height:${h}px;transform:translate(-50%,-50%) rotate(90deg);overflow:hidden;border-radius:12px">
+    <div id="vwrap" style="position:absolute;left:50%;top:50%;width:${w}px;height:${h}px;transform:translate(-50%,-50%)${rot};overflow:hidden;border-radius:12px">
       <div id="vtrack" style="display:flex;width:${w * imgs.length}px;height:${h}px;transition:transform .35s cubic-bezier(.25,.8,.25,1);will-change:transform">
         ${imgs.map(src => `<div class="vslide" style="flex:none;width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:center;overflow:hidden">
           <img src="${src}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;background:transparent;box-shadow:0 12px 32px rgba(0,0,0,.35);transform-origin:center center;will-change:transform">
@@ -839,12 +841,11 @@ function viewDocFullscreen(title, imgs) {
   const cnt = m.querySelector('#vcnt');
   const slideImgs = [...m.querySelectorAll('.vslide img')];
 
+  const getCurImg = () => slideImgs[idx];
   let scale = 1, tx = 0, ty = 0;
   let pinching = false, startDist = 0, startScale = 1;
   let panning = false, psx = 0, psy = 0, stx = 0, sty = 0;
-  let sy = 0, dy = 0;
-
-  const getCurImg = () => slideImgs[idx];
+  let sstart = 0, sd = 0;
   const applyZoom = (smooth = false) => {
     const img = getCurImg();
     if (!img) return;
@@ -865,12 +866,12 @@ function viewDocFullscreen(title, imgs) {
 
   const go = i => {
     resetZoom(false);
-    idx = Math.max(0, Math.min(imgs.length - 1, i));
+    idx = (i + imgs.length) % imgs.length;
     track.style.transform = `translateX(-${idx * w}px)`;
     if (cnt) cnt.textContent = `${idx + 1} / ${imgs.length}`;
   };
 
-  // Pinch-to-zoom (2 fingers), pan when zoomed (1 finger), swipe up/down to switch photos (when unzoomed)
+  // Pinch-to-zoom (2 fingers), pan when zoomed (1 finger), swipe to switch photos (when unzoomed)
   m.addEventListener('touchstart', e => {
     if (e.touches.length === 2) {
       e.preventDefault();
@@ -886,8 +887,8 @@ function viewDocFullscreen(title, imgs) {
         stx = tx;
         sty = ty;
       } else if (imgs.length > 1) {
-        sy = e.touches[0].clientY;
-        dy = 0;
+        sstart = portrait ? e.touches[0].clientX : e.touches[0].clientY;
+        sd = 0;
       }
     }
   }, { passive: false });
@@ -902,15 +903,20 @@ function viewDocFullscreen(title, imgs) {
       applyZoom(false);
     } else if (panning && e.touches.length === 1) {
       e.preventDefault();
-      // Map screen drag deltas to the rotate(90deg) coordinate system
       const sdx = e.touches[0].clientX - psx;
       const sdy = e.touches[0].clientY - psy;
-      tx = stx + sdy;
-      ty = sty - sdx;
+      if (portrait) {
+        tx = stx + sdx;
+        ty = sty + sdy;
+      } else {
+        // Map screen drag deltas to the rotate(90deg) coordinate system
+        tx = stx + sdy;
+        ty = sty - sdx;
+      }
       clampPan();
       applyZoom(false);
     } else if (scale <= 1.01 && imgs.length > 1 && e.touches.length === 1) {
-      dy = e.touches[0].clientY - sy;
+      sd = (portrait ? e.touches[0].clientX : e.touches[0].clientY) - sstart;
     }
   }, { passive: false });
 
@@ -927,9 +933,9 @@ function viewDocFullscreen(title, imgs) {
       return;
     }
     if (scale <= 1.01 && imgs.length > 1) {
-      if (dy < -50 && idx < imgs.length - 1) go(idx + 1);
-      else if (dy > 50 && idx > 0) go(idx - 1);
-      dy = 0;
+      if (sd < -50 && idx < imgs.length - 1) go(idx + 1);
+      else if (sd > 50 && idx > 0) go(idx - 1);
+      sd = 0;
     }
   }, { passive: true });
 
