@@ -41,10 +41,10 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .cd{position:absolute;inset:0;container-type:inline-size;overflow:hidden;border-radius:18px;background:linear-gradient(120deg,#d4e6f8,#b3d0f2 45%,#e1ecf9);color:#222;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 4px 14px #0002}
 .cd.bk{transform:rotateY(-180deg)}
 .cd::before{content:"";position:absolute;right:-20%;bottom:-45%;width:75%;aspect-ratio:1;border-radius:50%;border:26px solid #ffffff55}
-.cd::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(115deg,transparent calc(var(--gx,40%) - 22%),rgba(255,255,255,.32) var(--gx,40%),transparent calc(var(--gx,40%) + 22%))}
 .wm-wrap{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;z-index:2}
 .wm{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:var(--wmo,.55);background:linear-gradient(calc(115deg + var(--wa,0deg)),#ff9a3c,#e6d93a,#4fd88a,#3ab4f2,#8c6ff0,#e678c8,#ff9a3c);background-size:260% 260%;background-position:var(--wx,50%) var(--wy,50%);-webkit-mask-image:var(--wmi);mask-image:var(--wmi);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;transform:translate(var(--wmx,0%),var(--wmy,0%)) scale(var(--wms,1));transform-origin:center center;transition:opacity .15s}
-.fl.lk .cd::after,.fl.lk .cd::before,.fl.lk .wm,.fl.lk .wm-sheen{display:none}
+.wm-sheen{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:calc(var(--wmo,.55) * .85);background:linear-gradient(calc(115deg + var(--wa,0deg)),transparent calc(var(--wx,50%) - 24%),rgba(255,255,255,.78) var(--wx,50%),transparent calc(var(--wx,50%) + 24%));-webkit-mask-image:var(--wmi);mask-image:var(--wmi);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;transform:translate(var(--wmx,0%),var(--wmy,0%)) scale(var(--wms,1));transform-origin:center center}
+.fl.lk .cd::before,.fl.lk .wm,.fl.lk .wm-sheen{display:none}
 .cd.bk .wm,.cd.bk .wm-sheen{display:none !important}
 .wm-wrap,.wm,.wm-sheen{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .fi.f .cd:not(.bk) .wm-wrap{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s,visibility 0s .15s}
