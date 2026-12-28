@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" href="/icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--p:#31378B;--bg:#fff;--l:#efeef8;--tx:#1b1b2f;--mu:#8a8aa6;--bd:#dcdcea;--nh:calc(52px + max(env(safe-area-inset-bottom,0px),8px));box-sizing:border-box}
+:root{color-scheme:light;--p:#31378B;--bg:#fff;--l:#efeef8;--tx:#1b1b2f;--mu:#8a8aa6;--bd:#dcdcea;--nh:calc(52px + max(calc(env(safe-area-inset-bottom,0px) - 18px),4px));box-sizing:border-box}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 html{background:#fff}
@@ -99,7 +99,7 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .an.an-img{padding:0;border:0;min-height:0;overflow:hidden;box-shadow:none;background:transparent}
 .ft{text-align:center;color:var(--mu);font-size:12px;padding:20px 0}
 .fab{position:absolute;right:15px;bottom:calc(var(--nh) + 11px);width:49px;height:49px;border-radius:50%;background:#fff;color:var(--p);border:0;box-shadow:0 3px 14px #0003;font-size:25px;z-index:4;display:grid;place-items:center;cursor:pointer}
-.bn{position:absolute;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid #e6e6ef;display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:max(env(safe-area-inset-bottom,0px),8px);z-index:5}
+.bn{position:absolute;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid #e6e6ef;display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:max(calc(env(safe-area-inset-bottom,0px) - 18px),4px);z-index:5}
 .bn button{background:none;border:0;color:#5d6079;font-size:11px;font-family:inherit;height:52px;padding:8px 0 0;display:flex;flex-direction:column;align-items:center;position:relative;cursor:pointer}
 .bn button svg{font-size:30px;margin-bottom:0}
 .bn button span{line-height:14px}
@@ -241,9 +241,14 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .gate-inp:focus{border-color:var(--p)}
 .gate-err{color:#d0342c;font-size:13px;min-height:20px;margin:8px 0 12px}
 .gate-btn{width:100%;height:50px;border-radius:99px;border:0;background:var(--p);color:#fff;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer}
+/* Privacy black shield (best-effort for app switcher / blur) */
+#privacy-shield{position:fixed;inset:0;z-index:200;background:#000;display:none;align-items:center;justify-content:center;color:#fff;font-size:15px;opacity:.92}
+#privacy-shield.on{display:flex}
+@media print{body *{display:none !important}body::after{content:"ไม่อนุญาตให้พิมพ์หรือบันทึกหน้าจอ";display:block;text-align:center;margin-top:40px;font-size:18px;color:#000}}
 </style>
 </head>
 <body>
+<div id="privacy-shield" aria-hidden="true"></div>
 <div id="gate" hidden>
   <div class="gate-card">
     <h2>DocPocket</h2>
@@ -1542,6 +1547,26 @@ idbGet('dp_prof_full').then(data => {
   drawBanners();
   drawAnn();
 }).catch(() => {});
+
+// Best-effort privacy shield (hides content in app switcher / on blur / print)
+(function initPrivacyShield() {
+  const shield = $('#privacy-shield');
+  if (!shield) return;
+  const show = () => shield.classList.add('on');
+  const hide = () => shield.classList.remove('on');
+  window.addEventListener('blur', show);
+  window.addEventListener('focus', hide);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') show();
+    else hide();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'PrintScreen') {
+      show();
+      setTimeout(hide, 1200);
+    }
+  });
+})();
 </script>
 </body>
 </html>
