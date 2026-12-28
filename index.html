@@ -42,8 +42,8 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .cd.bk{transform:rotateY(-180deg)}
 .cd::before{content:"";position:absolute;right:-20%;bottom:-45%;width:75%;aspect-ratio:1;border-radius:50%;border:26px solid #ffffff55}
 .wm-wrap{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;z-index:2}
-.wm{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:calc(var(--wmo,.55) * .85);background:repeating-linear-gradient(calc(125deg + var(--wa,0deg)),#ff9e68 0px,#f5e46c 12px,#7be0a8 24px,#6cc4f7 36px,#a28bf5 48px,#eb8fd2 60px,#ff9e68 72px);background-position:var(--wx,50%) var(--wy,50%);-webkit-mask-image:var(--wmi);mask-image:var(--wmi);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;transform:translate(var(--wmx,0%),var(--wmy,0%)) scale(var(--wms,1));transform-origin:center center;transition:opacity .25s ease}
-.wm-sheen{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:calc(var(--wmo,.55) * .45);background:linear-gradient(calc(115deg + var(--wa,0deg)),transparent calc(var(--wx,50%) - 32%),rgba(255,255,255,.55) var(--wx,50%),transparent calc(var(--wx,50%) + 32%));-webkit-mask-image:var(--wmi);mask-image:var(--wmi);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;transform:translate(var(--wmx,0%),var(--wmy,0%)) scale(var(--wms,1));transform-origin:center center}
+.wm{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:calc(var(--wmo,.55) * 1.05);background:repeating-linear-gradient(calc(125deg + var(--wa,0deg)),#ff9e68 0px,#f5e46c 12px,#7be0a8 24px,#6cc4f7 36px,#a28bf5 48px,#eb8fd2 60px,#ff9e68 72px);background-position:var(--wx,50%) var(--wy,50%);-webkit-mask-image:var(--wmi);mask-image:var(--wmi);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;transform:translate(var(--wmx,0%),var(--wmy,0%)) scale(var(--wms,1));transform-origin:center center;transition:opacity .25s ease}
+.wm-sheen{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:calc(var(--wmo,.55) * .72);background:linear-gradient(calc(115deg + var(--wa,0deg)),transparent calc(var(--wx,50%) - 34%),rgba(255,255,255,.8) var(--wx,50%),transparent calc(var(--wx,50%) + 34%));-webkit-mask-image:var(--wmi);mask-image:var(--wmi);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;transform:translate(var(--wmx,0%),var(--wmy,0%)) scale(var(--wms,1));transform-origin:center center}
 .fl.lk .cd::before,.fl.lk .wm,.fl.lk .wm-sheen{display:none}
 .cd.bk .wm,.cd.bk .wm-sheen{display:none !important}
 .wm-wrap,.wm,.wm-sheen{backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -217,9 +217,9 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .ep .dem{margin-top:10px;padding:26px 10px}
 /* Water-wave loading sphere */
 .ld{position:absolute;inset:0;z-index:40;background:rgba(20,16,52,.22);display:grid;place-items:center;animation:pfi .15s}
-.ld-box{position:relative;width:116px;height:116px;display:grid;place-items:center}
-.ld-ring{position:absolute;inset:0;border-radius:50%;border:5px solid rgba(255,255,255,.35);border-top-color:#fff;border-right-color:#fff;animation:ldspin 1s linear infinite}
-.ld-ball{position:relative;width:96px;height:96px;border-radius:50%;background:rgba(130,178,255,.35);overflow:hidden;box-shadow:0 6px 24px rgba(49,55,139,.28)}
+.ld-box{position:relative;width:150px;height:150px;display:grid;place-items:center}
+.ld-ring{position:absolute;inset:0;border-radius:50%;border:6px solid rgba(255,255,255,.35);border-top-color:#fff;border-right-color:#fff;animation:ldspin 1s linear infinite}
+.ld-ball{position:relative;width:124px;height:124px;border-radius:50%;background:rgba(130,178,255,.35);overflow:hidden;box-shadow:0 6px 24px rgba(49,55,139,.28)}
 .ld-wave{position:absolute;left:-50%;top:38%;width:200%;height:200%;border-radius:42%;background:linear-gradient(180deg,#5b9bff,#3a7cf0);animation:ldwave 2.4s linear infinite}
 .ld-wave.w2{top:44%;border-radius:40%;background:rgba(70,130,245,.55);animation:ldwave 3.4s linear infinite reverse}
 @keyframes ldspin{to{transform:rotate(360deg)}}
@@ -640,9 +640,11 @@ function bindGyro() {
   const startListen = () => {
     window.addEventListener('deviceorientation', e => {
       if (e.gamma == null || e.beta == null) return;
-      tx = Math.max(0, Math.min(100, 50 + e.gamma * 1.4));
-      ty = Math.max(0, Math.min(100, 50 + (e.beta - 45) * 1.2));
-      ta = Math.max(-45, Math.min(45, e.gamma * 1.1));
+      const g = e.gamma;
+      const b = e.beta - 45;
+      tx = Math.max(0, Math.min(100, 50 + g * 1.5 + b * 0.9));
+      ty = Math.max(0, Math.min(100, 50 + b * 1.5));
+      ta = Math.max(-60, Math.min(60, g * 1.1 + b * 1.1));
       if (!raf) raf = requestAnimationFrame(tick);
     }, { passive: true });
   };
