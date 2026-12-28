@@ -42,9 +42,10 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .cd.bk{transform:rotateY(-180deg)}
 .cd::before{content:"";position:absolute;right:-20%;bottom:-45%;width:75%;aspect-ratio:1;border-radius:50%;border:26px solid #ffffff55}
 .cd::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(115deg,transparent calc(var(--gx,40%) - 22%),rgba(255,255,255,.32) var(--gx,40%),transparent calc(var(--gx,40%) + 22%))}
-.fl.lk .cd::after,.fl.lk .cd::before{display:none}
-.fl.lk .ci,.fl.lk .fu{filter:blur(7px);transform:scale(1.08)}
-.lkv{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#3c3c52;font-size:17px;font-weight:600;cursor:pointer}
+.wm{position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:2;mix-blend-mode:multiply;opacity:var(--wmo,.55);background:linear-gradient(calc(115deg + var(--wa,0deg)),#ff9a3c,#e6d93a,#4fd88a,#3ab4f2,#8c6ff0,#e678c8,#ff9a3c);background-size:260% 260%;background-position:var(--wx,50%) var(--wy,50%);-webkit-mask-image:var(--wmi);mask-image:var(--wmi);-webkit-mask-size:cover;mask-size:cover;transition:opacity .15s}
+.wm-sheen{position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:2;opacity:calc(var(--wmo,.55) * .65);background:linear-gradient(calc(115deg + var(--wa,0deg)),transparent 25%,rgba(255,255,255,.75) 48%,rgba(255,255,255,.2) 55%,transparent 75%);background-size:240% 240%;background-position:var(--wx,50%) var(--wy,50%);mix-blend-mode:overlay;-webkit-mask-image:var(--wmi);mask-image:var(--wmi);-webkit-mask-size:cover;mask-size:cover}
+.fl.lk .cd::after,.fl.lk .cd::before,.fl.lk .wm,.fl.lk .wm-sheen{display:none}
+.lkv{position:absolute;inset:0;z-index:5;border-radius:18px;background:rgba(215,222,235,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#3d3d4f;font-size:15px;font-weight:500;cursor:pointer}
 .lkic{width:58px;height:58px}
 .ci{position:absolute;inset:0;--u:calc(100cqw/359)}
 .a{position:absolute;white-space:nowrap;line-height:1.25}
@@ -363,38 +364,68 @@ let S = {
   bio: false,
   noti: true,
   tscale: 1,
-  tw: 400
+  tw: 400,
+  wmOn: true,
+  wmOp: 0.55,
+  wmImg: ''
 };
 
 try {
   Object.assign(S, JSON.parse(localStorage.getItem('dp_prof') || '{}'));
 } catch (e) {}
+if (!Array.isArray(S.an)) S.an = [];
+if (!Array.isArray(S.bn) || !S.bn.length) S.bn = ['', '', ''];
+// Default transparent circular emblem pattern matching attached photo (no DEMO text)
+const DEFAULT_WM_SVG = (() => {
+  const emblem = (cx, cy, r = 34, txtPos = 'right') => {
+    const label = txtPos === 'right'
+      ? `<text x="${r + 7}" y="4" font-family="Kanit,sans-serif" font-size="11" font-weight="500" fill="#000" transform="rotate(-90 ${r + 7} 4)" text-anchor="middle">กรมการปกครอง</text>`
+      : txtPos === 'top'
+      ? `<text x="0" y="${-(r + 6)}" font-family="Kanit,sans-serif" font-size="11" font-weight="500" fill="#000" text-anchor="middle" transform="rotate(180 0 ${-(r + 6)})">กรมการปกครอง</text>`
+      : txtPos === 'left'
+      ? `<text x="${-(r + 7)}" y="4" font-family="Kanit,sans-serif" font-size="11" font-weight="500" fill="#000" transform="rotate(90 ${-(r + 7)} 4)" text-anchor="middle">กรมการปกครอง</text>`
+      : '';
+    return `
+      <g transform="translate(${cx},${cy})">
+        <circle r="${r}" fill="none" stroke="#000" stroke-width="1.8"/>
+        <circle r="${r - 4}" fill="none" stroke="#000" stroke-width="0.9"/>
+        <circle r="${r - 9}" fill="none" stroke="#000" stroke-width="1.1" stroke-dasharray="2.5 2"/>
+        <circle r="${r - 14}" fill="none" stroke="#000" stroke-width="0.8"/>
+        <path d="M0 ${-(r - 15)} C8 ${-(r - 19)}, 14 -6, 8 4 C14 10, 4 16, 0 10 C-4 16, -14 10, -8 4 C-14 -6, -8 ${-(r - 19)}, 0 ${-(r - 15)} Z" fill="none" stroke="#000" stroke-width="1.3"/>
+        <path d="M-9 -2 Q0 -11 9 -2 Q0 7 -9 -2 Z" fill="none" stroke="#000" stroke-width="1"/>
+        <circle r="2.6" fill="#000"/>
+        ${label}
+      </g>`;
+  };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 359 225">
+    ${emblem(6, 56, 33, 'right')}
+    ${emblem(86, 62, 33, 'right')}
+    ${emblem(168, 52, 33, 'top')}
+    ${emblem(288, 58, 33, 'right')}
+    ${emblem(242, 118, 33, 'left')}
+    ${emblem(76, 178, 33, 'top')}
+    ${emblem(160, 148, 33, 'left')}
+    ${emblem(258, 200, 33, 'right')}
+  </svg>`;
+  return 'url("data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '")';
+})();
 
-if (!S.an || !Array.isArray(S.an)) {
-  S.an = [
-    { t: 'ยินดีต้อนรับสู่ DocPocket', b: 'DocPocket เป็นแอปจัดระเบียบเอกสารส่วนตัว ใช้ข้อมูลตัวอย่างเท่านั้น และไม่ใช่บริการของหน่วยงานรัฐ', d: '4/11/2569', img: '' },
-    { t: 'ประกาศตัวอย่างที่ 2', b: 'ใช้เมนูตั้งค่าที่ซ่อนอยู่เพื่อแก้ไขข้อความและเพิ่มรูปภาพของคุณเอง', d: '3/11/2569', img: '' },
-    { t: 'ประกาศตัวอย่างที่ 3', b: 'เพิ่มรูปให้แต่ละประกาศได้ทั้ง 3 รายการ', d: '2/11/2569', img: '' }
-  ];
+function wmOverlay() {
+  if (!S.wmOn || S.wmOp <= 0) return '';
+  const maskVal = S.wmImg ? `url("${S.wmImg}")` : DEFAULT_WM_SVG;
+  const st = `--wmo:${S.wmOp};--wmi:${maskVal};`;
+  return `<div class="wm" style='${st}'></div><div class="wm-sheen" style='${st}'></div>`;
 }
-if (!S.bn || !Array.isArray(S.bn)) S.bn = ['', '', ''];
-if (!S.pin || S.pin.length !== 8) S.pin = '00000000';
-if (!S.docs || typeof S.docs !== 'object') S.docs = {};
-if (!S.tscale) S.tscale = 1;
-if (!S.tw) S.tw = 400;
 
 function applyType() {
-  const sc = +S.tscale || 1;
-  const w = +S.tw || 400;
-  $('#app').style.fontWeight = w;
-  document.documentElement.style.setProperty('--ts', sc);
-  document.documentElement.style.setProperty('--tw', w);
-  let st = $('#ty_st');
+  let st = $('#type_st');
   if (!st) {
     st = document.createElement('style');
-    st.id = 'ty_st';
+    st.id = 'type_st';
     document.head.appendChild(st);
   }
+  const sc = +S.tscale || 1;
+  const w = +S.tw || 400;
   st.textContent = `
     .sh h3{font-size:${(18*sc).toFixed(1)}px;font-weight:${Math.min(700, w+200)}}
     .an .h b{font-size:${(14*sc).toFixed(1)}px;font-weight:${Math.min(700, w+200)}}
@@ -406,6 +437,21 @@ function applyType() {
     .pt{font-size:${(17*sc).toFixed(1)}px;font-weight:${Math.min(700, w+100)}}
     .pk button{font-size:${(30*sc).toFixed(1)}px;font-weight:${Math.min(700, w+100)}}
   `;
+}
+
+let ttTimer = null;
+function toast(msg) {
+  const el = $('#tt');
+  if (!el) return;
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(ttTimer);
+  ttTimer = setTimeout(() => { el.hidden = true; }, 2200);
+}
+
+function gate(cb) {
+  if (LK) pin(cb);
+  else if (cb) cb();
 }
 
 const save = () => {
@@ -458,7 +504,7 @@ const dd = d => {
 const A = (p, h, c = '') => `<div class="a ${c}" data-p="${p}">${h}</div>`;
 
 function front() {
-  if (S.fimg) return '<div class="cd"><img class="fu" src="' + S.fimg + '" alt=""></div>';
+  if (S.fimg) return '<div class="cd"><img class="fu" src="' + S.fimg + '" alt="">' + wmOverlay() + '</div>';
   const [t, e] = dd(S.dob);
   return '<div class="cd"><div class="ci">' +
     A('0,67,0,36,158', '', 'stp') +
@@ -484,7 +530,7 @@ function front() {
     A('104,207,7,92,12', 'ตัวอย่างเท่านั้น – ไม่ใช่บัตรจริง', 'dm') +
     A('276,108,0,72,91', S.ph ? '<img src="' + S.ph + '" alt="">' : ic(P.u), 'ph') +
     A('276,203,8,72', 'AB0-00-0000000', 'dk ct') +
-    '</div></div>';
+    '</div>' + wmOverlay() + '</div>';
 }
 
 function back() {
@@ -525,36 +571,43 @@ function wireCards() {
     fl.onpointermove = e => {
       const r = fl.getBoundingClientRect();
       const x = ((e.clientX - r.left) / r.width) * 100;
-      fl.querySelectorAll('.cd').forEach(c => c.style.setProperty('--gx', x + '%'));
+      const y = ((e.clientY - r.top) / r.height) * 100;
+      fl.querySelectorAll('.cd').forEach(c => {
+        c.style.setProperty('--gx', x + '%');
+        c.style.setProperty('--wx', x + '%');
+        c.style.setProperty('--wy', y + '%');
+        c.style.setProperty('--wa', ((x - 50) * 0.6) + 'deg');
+      });
     };
   });
 }
 
-function toast(m) {
-  const e = $('#tt');
-  e.textContent = m;
-  e.hidden = false;
-  clearTimeout(toast.x);
-  toast.x = setTimeout(() => e.hidden = true, 2200);
+// Tilt phone hologram effect (gyroscope)
+let gyroBound = false;
+function bindGyro() {
+  if (gyroBound || !window.DeviceOrientationEvent) return;
+  gyroBound = true;
+  window.addEventListener('deviceorientation', e => {
+    if (e.gamma == null || e.beta == null) return;
+    const gx = Math.max(0, Math.min(100, 50 + e.gamma * 1.4));
+    const gy = Math.max(0, Math.min(100, 50 + (e.beta - 45) * 1.2));
+    const wa = Math.max(-45, Math.min(45, e.gamma * 1.1));
+    $$('.cd').forEach(c => {
+      c.style.setProperty('--gx', gx + '%');
+      c.style.setProperty('--wx', gx + '%');
+      c.style.setProperty('--wy', gy + '%');
+      c.style.setProperty('--wa', wa + 'deg');
+    });
+  }, { passive: true });
 }
-
-document.addEventListener('click', e => {
-  const t = e.target.closest('[data-t]');
-  if (t) toast(t.dataset.t);
-});
-
-function gate(fn) {
-  if (!LK) return fn();
-  pin(fn);
-}
+bindGyro();
 
 function pin(onUnlock) {
   if ($('.pn')) return;
   let val = '';
   const m = document.createElement('div');
   m.className = 'pn';
-  m.innerHTML = `
-    <div class="ps">
+  m.innerHTML = `<div class="ps">
       <div class="gb"></div>
       <div class="pt">กรอกรหัสผ่าน 8 หลัก</div>
       <div class="pd">${'<i></i>'.repeat(8)}</div>
@@ -1214,6 +1267,17 @@ function doNav(i) {
           <div class="slr-h"><b>ความหนาตัวอักษร</b><span id="tw_v">${+S.tw||400}</span></div>
           <input type="range" id="tw_r" min="400" max="700" step="100" value="${+S.tw||400}">
         </div>
+      </div>
+      <div class="dg">
+        <div class="dr" id="st_wm_tg"><i class="ki">${ic('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/>')}</i><div style="flex:1"><b>ลายน้ำโฮโลแกรมหน้าบัตร</b><small>สะท้อนแสงเมื่อเอียงมือถือ</small></div><div class="tg${S.wmOn ? ' on' : ''}"></div></div>
+        <div class="slr">
+          <div class="slr-h"><b>ความทึบของลายน้ำ</b><span id="wm_v">${Math.round((S.wmOp)*100)}%</span></div>
+          <input type="range" id="wm_r" min="0" max="1" step="0.01" value="${S.wmOp}">
+        </div>
+        <div class="slr" style="display:flex;gap:8px;justify-content:center">
+          <label class="bt2">อัปโหลดลายน้ำ PNG<input type="file" id="wm_up" accept="image/png,image/*" hidden></label>
+          <button class="bt2" id="wm_cl">ใช้ลายน้ำเริ่มต้น</button>
+        </div>
       </div>` : '';
     $('#st').innerHTML = `
       <h2 class="dt">การตั้งค่า</h2>
@@ -1245,6 +1309,37 @@ function doNav(i) {
       $('#st_dm').onclick = manageDocsModal;
       $('#ts_r').oninput = e => { S.tscale = +e.target.value; $('#ts_v').textContent = Math.round(S.tscale * 100) + '%'; applyType(); save(); };
       $('#tw_r').oninput = e => { S.tw = +e.target.value; $('#tw_v').textContent = S.tw; applyType(); save(); };
+      $('#st_wm_tg').onclick = () => {
+        S.wmOn = !S.wmOn;
+        save();
+        paint();
+        doNav(4);
+      };
+      $('#wm_r').oninput = e => {
+        S.wmOp = +e.target.value;
+        $('#wm_v').textContent = Math.round(S.wmOp * 100) + '%';
+        $$('.wm').forEach(el => el.style.setProperty('--wmo', S.wmOp));
+        $$('.wm-sheen').forEach(el => el.style.setProperty('--wmo', S.wmOp));
+        save();
+      };
+      $('#wm_up').onchange = e => {
+        const fl = e.target.files[0];
+        if (!fl) return;
+        const r = new FileReader();
+        r.onload = () => {
+          S.wmImg = r.result;
+          save();
+          paint();
+          toast('อัปโหลดลายน้ำ PNG แล้ว');
+        };
+        r.readAsDataURL(fl);
+      };
+      $('#wm_cl').onclick = () => {
+        S.wmImg = '';
+        save();
+        paint();
+        toast('กลับไปใช้ลายน้ำเริ่มต้นแล้ว');
+      };
     }
   }
   drawN();
