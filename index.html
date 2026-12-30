@@ -370,6 +370,28 @@ const P = {
   d: '<path d="M15 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'
 };
 
+const docs = [
+  ['home', 'h', 'ทะเบียนบ้าน', 'รายการทะเบียนบ้าน (ท.ร.14)'],
+  ['birth', 'b', 'สูติบัตร', 'หนังสือรับรองการเกิด'],
+  ['marry', 'he', 'ทะเบียนสมรส', 'รายการจดทะเบียนสมรส'],
+  ['divorce', 'hb', 'ทะเบียนหย่า', 'รายการจดทะเบียนหย่า'],
+  ['cripple', 'w', 'บัตรคนพิการ', 'บัตรประจำตัวคนพิการ'],
+  ['gun', 'g', 'ใบอนุญาตอาวุธปืน', 'รายการใบอนุญาต (ป.4)']
+];
+
+function drawDocs() {
+  const el = $('#dl');
+  if (!el) return;
+  el.innerHTML = `<div class="pg">
+    <h2 class="dt">เอกสาร</h2>
+    <div class="dhdr"><b>รายการเอกสาร</b><small>แตะเพื่อเปิดดูเอกสาร</small></div>
+    <div class="dg">
+      ${docs.map(d => `<div class="dr" data-doc="${d[0]}"><i class="ki">${ic(P[d[1]])}</i><div style="flex:1"><b>${E(d[2])}</b><small>${E(d[3])}</small></div></div>`).join('')}
+    </div>
+  </div>`;
+  el.querySelectorAll('[data-doc]').forEach(r => r.onclick = () => gate(() => openDoc(r.dataset.doc)));
+}
+
 const FOLD = '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
 
 let S = {
@@ -770,6 +792,53 @@ function flipTap(root, dbl) {
 }
 flipTap($('#cd0'), expand);
 
+function openCardInfo() {
+  if ($('.cif-m')) return;
+  const digits = String(S.no || '').replace(/\D/g, '');
+  const fmtNo = digits.length === 13
+    ? `${digits[0]}-${digits.slice(1,5)}-${digits.slice(5,10)}-${digits.slice(10,12)}-${digits[12]}`
+    : E(S.no);
+  const [dobTh] = dd(S.dob);
+  const [issTh] = dd(S.issueDate);
+  const [expTh] = dd(S.expDate);
+  const m = document.createElement('div');
+  m.className = 'dd cif-m';
+  m.innerHTML = `
+    <div class="dh">
+      <button class="bk" id="cbk">‹</button>
+      <span>ข้อมูลบัตร</span>
+    </div>
+    <div class="dsh cif-sheet">
+      <h2 class="cif-t">รูปหน้าบัตร</h2>
+      <p class="cif-sub">รูปหน้าบัตรประจำตัวประชาชน</p>
+      <div class="cif-ph">${S.ph ? `<img src="${S.ph}" alt="">` : ic(P.u)}</div>
+      <div class="cif-no-lbl">เลขประจำตัวประชาชน</div>
+      <div class="cif-no">${fmtNo}</div>
+      <div class="cif-box">
+        <div class="cif-name-th">${E(S.pre + ' ' + S.th)}</div>
+        <div class="cif-name-en">${E((S.pre === 'นาย' ? 'Mr.' : S.pre === 'นาง' ? 'Mrs.' : 'Ms.') + ' ' + S.en + ' ' + S.ln)}</div>
+        <div class="cif-lbl">ที่อยู่</div>
+        <div class="cif-val">${E(S.addr)}</div>
+        <div class="cif-lbl">เกิดวันที่</div>
+        <div class="cif-val">${dobTh}</div>
+        <div class="cif-row">
+          <div><div class="cif-lbl">วันที่ออกบัตร</div><div class="cif-val">${issTh}</div></div>
+          <div><div class="cif-lbl">วันที่หมดอายุ</div><div class="cif-val">${expTh}</div></div>
+        </div>
+      </div>
+    </div>`;
+  $('#app').appendChild(m);
+  m.querySelector('#cbk').onclick = () => {
+    if (m.classList.contains('out')) return;
+    m.classList.add('out');
+    setTimeout(() => m.remove(), 550);
+  };
+}
+
+$('#ed').onclick = () => gate(openCardInfo);
+$('#ex').onclick = () => gate(expand);
+$('#rf').onclick = () => showLoad(() => { paint(); toast('รีเฟรชข้อมูลแล้ว'); }, 550);
+
 function expand() {
   if ($('.lm')) return;
   const a = $('#app');
@@ -778,111 +847,98 @@ function expand() {
   const s = w / 359;
   const m = document.createElement('div');
   m.className = 'md lm';
+  m.style.touchAction = 'none';
   m.innerHTML = '<button class="xb">✕</button><div class="rot">' + cardF() + '</div>';
   a.appendChild(m);
   pos(m);
-  m.querySelector('.rot').style.transform = 'translate(-50%,-50%) rotate(90deg) scale(' + s + ')';
-  m.addEventListener('click', e => {
-    if (e.target === m || e.target.className === 'xb') m.remove();
-  });
-  flipTap(m);
-}
 
-$('#ex').onclick = () => gate(expand);
-$('#rf').onclick = () => toast('อัปเดตล่าสุด ' + new Date().toLocaleTimeString('th-TH'));
+  const rot = m.querySelector('.rot');
+  let zScale = 1, zX = 0, zY = 0;
+  let pinching = false, startDist = 0, startScale = 1;
+  let panning = false, psx = 0, psy = 0, stx = 0, sty = 0;
+  let moved = false;
 
-function formatIdDash(no) {
-  const d = String(no || '').replace(/\D/g, '');
-  if (d.length === 13) return `${d[0]}-${d.slice(1,5)}-${d.slice(5,10)}-${d.slice(10,12)}-${d[12]}`;
-  return no || '-';
-}
-
-function openCardInfo() {
-  if ($('.cif')) return;
-  const [dobTh] = dd(S.dob);
-  const [issTh] = dd(S.issueDate);
-  const [expTh] = dd(S.expDate);
-  const enTitle = S.pre === 'นาย' ? 'Mr. ' : (S.pre === 'นาง' ? 'Mrs. ' : 'Miss ');
-  const m = document.createElement('div');
-  m.className = 'dd cif';
-  m.innerHTML = `
-    <div class="dh">
-      <button class="bk" id="cif_bk">‹</button>
-      <span>ข้อมูลบัตร</span>
-    </div>
-    <div class="dsh cif-sheet">
-      <h2 class="cif-t">รูปหน้าบัตร</h2>
-      <p class="cif-sub">รูปหน้าบัตรประจำตัวประชาชน</p>
-      <div class="cif-ph">${S.ph ? `<img src="${S.ph}" alt="">` : ic(P.u)}</div>
-      <div class="cif-no-lbl">เลขประจำตัวประชาชน</div>
-      <div class="cif-no">${E(formatIdDash(S.no))}</div>
-      <div class="cif-box">
-        <div class="cif-name-th">${E((S.pre ? S.pre + ' ' : '') + S.th)}</div>
-        <div class="cif-name-en">${E(enTitle + S.en + ' ' + S.ln)}</div>
-        <div class="cif-lbl">ที่อยู่</div>
-        <div class="cif-val">${E(S.addr)}</div>
-        <div class="cif-lbl">เกิดวันที่</div>
-        <div class="cif-val">${E(dobTh)}</div>
-        <div class="cif-row">
-          <div>
-            <div class="cif-lbl">วันที่ออกบัตร</div>
-            <div class="cif-val">${E(issTh)}</div>
-          </div>
-          <div>
-            <div class="cif-lbl">วันที่หมดอายุ</div>
-            <div class="cif-val">${E(expTh)}</div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <button class="fab" style="bottom:calc(max(env(safe-area-inset-bottom,0px),12px) + 14px)" data-t="แชทตัวอย่าง" aria-label="แชท">
-      <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="2.6"/></svg>
-    </button>`;
-  $('#app').appendChild(m);
-  m.querySelector('#cif_bk').onclick = () => {
-    if (m.classList.contains('out')) return;
-    m.classList.add('out');
-    setTimeout(() => m.remove(), 550);
+  const applyTransform = (smooth = false) => {
+    rot.style.transition = smooth ? 'transform .2s ease-out' : 'none';
+    rot.style.transform = `translate(-50%,-50%) rotate(90deg) translate(${zX}px,${zY}px) scale(${s * zScale})`;
   };
-}
+  const resetZoom = (smooth = false) => {
+    zScale = 1; zX = 0; zY = 0;
+    applyTransform(smooth);
+  };
+  const clampPan = () => {
+    const maxX = Math.max(0, (zScale - 1) * 160);
+    const maxY = Math.max(0, (zScale - 1) * 100);
+    zX = Math.max(-maxX, Math.min(maxX, zX));
+    zY = Math.max(-maxY, Math.min(maxY, zY));
+  };
+  const getDist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
 
-$('#ed').onclick = () => gate(() => showLoad(openCardInfo, 420));
+  applyTransform(false);
 
-// Documents configuration
-const docs = [
-  ['id', 'u', 'บัตรประจำตัวประชาชน', 'บัตรประจำตัวประชาชน', 'ki'],
-  ['home', 'h', 'ทะเบียนบ้าน', 'ข้อมูลทะเบียนบ้าน', 'kg'],
-  ['birth', 'b', 'สูติบัตร', 'ข้อมูลการเกิด สถานที่เกิด บิดา มารดา', 'kg'],
-  ['marry', 'he', 'ทะเบียนสมรส', 'ทะเบียนการสมรส', 'kr'],
-  ['divorce', 'hb', 'ทะเบียนหย่า', 'ทะเบียนการหย่า', 'kr'],
-  ['disab', 'w', 'บัตรประจำตัวคนพิการ', 'บัตรประจำตัวคนพิการ', 'ki'],
-  ['gun4', 'g', 'ใบอนุญาตอาวุธปืน แบบ ป.4', 'รายการใบอนุญาตให้มีและใช้อาวุธปืน (แบบ ป.4)', 'ki'],
-  ['gun3', 'g', 'ใบอนุญาตอาวุธปืน แบบ ป.3', 'รายการใบอนุญาตให้ซื้ออาวุธปืน (แบบ ป.3)', 'ki']
-];
+  m.addEventListener('touchstart', e => {
+    moved = false;
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      pinching = true;
+      panning = false;
+      startDist = getDist(e.touches);
+      startScale = zScale;
+    } else if (e.touches.length === 1 && zScale > 1.02) {
+      panning = true;
+      psx = e.touches[0].clientX;
+      psy = e.touches[0].clientY;
+      stx = zX;
+      sty = zY;
+    }
+  }, { passive: false });
 
-const docGroups = [
-  ['id'],
-  ['home', 'birth'],
-  ['marry', 'divorce'],
-  ['disab'],
-  ['gun4', 'gun3']
-];
+  m.addEventListener('touchmove', e => {
+    if (pinching && e.touches.length === 2) {
+      e.preventDefault();
+      moved = true;
+      zScale = Math.max(1, Math.min(4, startScale * (getDist(e.touches) / startDist)));
+      if (zScale <= 1.02) { zX = 0; zY = 0; }
+      else clampPan();
+      applyTransform(false);
+    } else if (panning && e.touches.length === 1) {
+      e.preventDefault();
+      moved = true;
+      const dx = e.touches[0].clientX - psx;
+      const dy = e.touches[0].clientY - psy;
+      // Map screen drag deltas to the rotate(90deg) coordinate system
+      zX = stx + dy / s;
+      zY = sty - dx / s;
+      clampPan();
+      applyTransform(false);
+    }
+  }, { passive: false });
 
-function drawDocs() {
-  const map = Object.fromEntries(docs.map(d => [d[0], d]));
-  $('#dl').innerHTML = `
-    <h2 class="dt">เอกสาร</h2>
-    <div class="dhdr"><b>รวมเอกสารที่เกี่ยวข้อง</b><small>แสดงรายการเอกสารทั้งหมด</small></div>
-    ${docGroups.map(g => `<div class="dg">${g.map(id => {
-      const d = map[id];
-      return `<div class="dr" data-doc="${d[0]}"><i class="${d[4]}">${ic(P[d[1]])}</i><div><b>${d[2]}</b><small>${d[3]}</small></div></div>`;
-    }).join('')}</div>`).join('')}`;
+  m.addEventListener('touchend', e => {
+    if (pinching && e.touches.length < 2) {
+      pinching = false;
+      if (zScale < 1.05) resetZoom(true);
+    }
+    if (panning && e.touches.length === 0) panning = false;
+  }, { passive: true });
 
-  $$('#dl [data-doc]').forEach(el => {
-    el.onclick = () => {
-      const id = el.dataset.doc;
-      showLoad(() => openDoc(id), 520);
-    };
+  // Double-tap resets zoom when zoomed in
+  let lastTap = 0;
+  m.addEventListener('click', e => {
+    if (e.target === m || e.target.className === 'xb') { m.remove(); return; }
+    if (moved) return;
+    const now = Date.now();
+    if (zScale > 1.05 && now - lastTap < 300) {
+      resetZoom(true);
+    }
+    lastTap = now;
+  });
+
+  // Single tap flips the card when unzoomed
+  m.addEventListener('click', e => {
+    if (!e.target.closest('.fl') || zScale > 1.05 || moved) return;
+    const f = m.querySelector('.fi');
+    if (f) f.classList.toggle('f');
   });
 }
 
