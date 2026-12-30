@@ -215,6 +215,23 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .mr span{color:var(--mu);font-size:13px}
 .ep .dim{margin-top:10px}
 .ep .dem{margin-top:10px;padding:26px 10px}
+/* Card Info Popup (ข้อมูลบัตร) */
+.cif-sheet{padding:26px 20px 100px;background:#f7f7fa}
+.cif-t{margin:0;color:var(--p);font-size:21px;font-weight:700}
+.cif-sub{margin:2px 0 18px;color:#555;font-size:13.5px}
+.cif-ph{width:210px;aspect-ratio:4/5;margin:0 auto 20px;border-radius:10px;overflow:hidden;background:#e4e6ee;display:grid;place-items:center;color:#9aa4d8;font-size:64px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.cif-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.cif-no-lbl{color:#666;font-size:12.5px;margin-bottom:4px}
+.cif-no{color:#222;font-size:21px;font-weight:600;letter-spacing:.6px;padding-bottom:16px;border-bottom:1px solid #e6e6ef;margin:0 10px 18px}
+.cif-box{background:#e6e8f0;border-radius:18px;padding:20px 18px;text-align:left;color:#222}
+.cif-name-th{text-align:center;font-size:20px;font-weight:600;line-height:1.35}
+.cif-name-en{text-align:center;font-size:15px;font-weight:500;color:#333;margin-top:2px}
+.cif-lbl{font-size:13px;font-weight:700;color:#222;margin-top:16px}
+.cif-val{font-size:14.5px;line-height:1.45;color:#333;margin-top:2px}
+.cif-row{display:flex;justify-content:space-between;gap:12px;margin-top:16px}
+.cif-row>div{flex:1}
+.cif-row .cif-lbl{margin-top:0}
+.cif-row>div:last-child{text-align:right}
 /* Water-wave loading sphere */
 .ld{position:absolute;inset:0;z-index:40;background:rgba(20,16,52,.22);display:grid;place-items:center;animation:pfi .15s}
 .ld-box{position:relative;width:150px;height:150px;display:grid;place-items:center}
@@ -361,6 +378,8 @@ let S = {
   en: 'Somying',
   ln: 'Tuangdee',
   dob: '2000-01-01',
+  issueDate: '2026-07-01',
+  expDate: '2034-10-02',
   addr: '99/9 ถ.ตัวอย่าง แขวงสมมติ เขตตัวอย่าง กรุงเทพมหานคร',
   no: '0 0000 00000 00 0',
   ph: '',
@@ -765,7 +784,63 @@ function expand() {
 
 $('#ex').onclick = () => gate(expand);
 $('#rf').onclick = () => toast('อัปเดตล่าสุด ' + new Date().toLocaleTimeString('th-TH'));
-$('#ed').onclick = () => toast('โปรไฟล์ตัวอย่าง');
+
+function formatIdDash(no) {
+  const d = String(no || '').replace(/\D/g, '');
+  if (d.length === 13) return `${d[0]}-${d.slice(1,5)}-${d.slice(5,10)}-${d.slice(10,12)}-${d[12]}`;
+  return no || '-';
+}
+
+function openCardInfo() {
+  if ($('.cif')) return;
+  const [dobTh] = dd(S.dob);
+  const [issTh] = dd(S.issueDate);
+  const [expTh] = dd(S.expDate);
+  const enTitle = S.pre === 'นาย' ? 'Mr. ' : (S.pre === 'นาง' ? 'Mrs. ' : 'Miss ');
+  const m = document.createElement('div');
+  m.className = 'dd cif';
+  m.innerHTML = `
+    <div class="dh">
+      <button class="bk" id="cif_bk">‹</button>
+      <span>ข้อมูลบัตร</span>
+    </div>
+    <div class="dsh cif-sheet">
+      <h2 class="cif-t">รูปหน้าบัตร</h2>
+      <p class="cif-sub">รูปหน้าบัตรประจำตัวประชาชน</p>
+      <div class="cif-ph">${S.ph ? `<img src="${S.ph}" alt="">` : ic(P.u)}</div>
+      <div class="cif-no-lbl">เลขประจำตัวประชาชน</div>
+      <div class="cif-no">${E(formatIdDash(S.no))}</div>
+      <div class="cif-box">
+        <div class="cif-name-th">${E((S.pre ? S.pre + ' ' : '') + S.th)}</div>
+        <div class="cif-name-en">${E(enTitle + S.en + ' ' + S.ln)}</div>
+        <div class="cif-lbl">ที่อยู่</div>
+        <div class="cif-val">${E(S.addr)}</div>
+        <div class="cif-lbl">เกิดวันที่</div>
+        <div class="cif-val">${E(dobTh)}</div>
+        <div class="cif-row">
+          <div>
+            <div class="cif-lbl">วันที่ออกบัตร</div>
+            <div class="cif-val">${E(issTh)}</div>
+          </div>
+          <div>
+            <div class="cif-lbl">วันที่หมดอายุ</div>
+            <div class="cif-val">${E(expTh)}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="fab" style="bottom:calc(max(env(safe-area-inset-bottom,0px),12px) + 14px)" data-t="แชทตัวอย่าง" aria-label="แชท">
+      <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="2.6"/></svg>
+    </button>`;
+  $('#app').appendChild(m);
+  m.querySelector('#cif_bk').onclick = () => {
+    if (m.classList.contains('out')) return;
+    m.classList.add('out');
+    setTimeout(() => m.remove(), 550);
+  };
+}
+
+$('#ed').onclick = () => gate(() => showLoad(openCardInfo, 420));
 
 // Documents configuration
 const docs = [
@@ -1114,6 +1189,8 @@ function edit() {
     ${f('Name (English)', 'en', S.en)}
     ${f('Last name (English)', 'ln', S.ln)}
     <label class="f">วันเกิด</label><input id="dob" type="date" value="${S.dob}">
+    <label class="f">วันที่ออกบัตร</label><input id="iss" type="date" value="${S.issueDate || ''}">
+    <label class="f">วันที่หมดอายุ</label><input id="exp" type="date" value="${S.expDate || ''}">
     ${f('ที่อยู่ (สมมติ)', 'ad', S.addr)}
     ${f('เลขบัตร (ตัวเลขสมมติเท่านั้น)', 'no', S.no, 'inputmode="numeric"')}
     <div class="er" id="er"></div>
@@ -1144,7 +1221,7 @@ function edit() {
     if (th.length < 2) return $('#er').textContent = 'กรุณากรอกชื่อ-นามสกุล';
     if (!/^[0-9 ]{1,17}$/.test(no)) return $('#er').textContent = 'เลขบัตรต้องเป็นตัวเลขไม่เกิน 17 ตัว';
     S.pre = $('#pre').value; S.th = th; S.en = $('#en').value.trim(); S.ln = $('#ln').value.trim();
-    S.dob = $('#dob').value; S.addr = $('#ad').value.trim(); S.no = no;
+    S.dob = $('#dob').value; S.issueDate = $('#iss').value; S.expDate = $('#exp').value; S.addr = $('#ad').value.trim(); S.no = no;
     if (im && chg) {
       const o = document.createElement('canvas'); o.width = W; o.height = H;
       o.getContext('2d').drawImage(cv, 0, 0);
