@@ -138,29 +138,29 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .mrow.col{display:block;margin-top:14px}
 .ep input+input{margin-top:6px}
 .pn{position:absolute;inset:0;background:rgba(15,10,60,.35);z-index:25;animation:pfi .2s}
-.ps{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;padding:12px 20px max(calc(env(safe-area-inset-bottom,0px) + 22px),26px);display:flex;flex-direction:column;align-items:center;box-shadow:0 -10px 34px rgba(15,10,60,.18);animation:pup .28s cubic-bezier(.22,.8,.36,1)}
-.gb{width:42px;height:4px;border-radius:99px;background:#d8d6e6;margin-bottom:14px;flex:none}
+.ps{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:30px 30px 0 0;padding:14px 20px max(calc(env(safe-area-inset-bottom,0px) + 34px),40px);min-height:76%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;box-shadow:0 -10px 34px rgba(15,10,60,.18);animation:pup .28s cubic-bezier(.22,.8,.36,1)}
+.gb{width:130px;height:4px;border-radius:99px;background:#eceaf4;margin-bottom:28px;flex:none}
 @keyframes pfi{from{opacity:0}}
 @keyframes pup{from{transform:translateY(100%)}}
 @keyframes sdn{from{transform:translateY(-100%)}}
 @keyframes sup{from{transform:translateY(100%)}}
 @keyframes sdnOut{to{transform:translateY(-100%)}}
 @keyframes supOut{to{transform:translateY(100%)}}
-.pt{color:#3b2fb8;font-size:17px;font-weight:500;height:24px;flex:none}
-.pd{display:flex;gap:13px;margin:18px 0 24px;flex:none}
-.pd i{width:18px;height:18px;border-radius:50%;background:#e3dff0;transition:background .15s}
+.pt{color:#3b2fb8;font-size:18px;font-weight:400;height:26px;flex:none;letter-spacing:.2px}
+.pd{display:flex;gap:14px;margin:22px 0 42px;flex:none}
+.pd i{width:16px;height:16px;border-radius:50%;background:#e8e6f2;transition:background .15s}
 .pd i.on{background:#3b2fb8}
 .pd.sk{animation:shk .4s}
 @keyframes shk{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
-.pk{display:grid;grid-template-columns:repeat(3,76px);gap:18px 24px;justify-content:center;flex:none}
-.pk button{width:76px;height:76px;border-radius:50%;border:0;background:#e5e3ee;color:#3b2fb8;font-size:30px;font-weight:500;font-family:inherit;display:grid;place-items:center;padding:0;transition:transform .1s,background .1s;cursor:pointer}
-.pk button:active{background:#d5d1e6;transform:scale(.94)}
-.pk .bs{background:none;font-size:34px}
-.pk .bs:active{background:#e5e3ee}
-.fg{margin-top:20px;background:#e5e3ee;color:#3b2fb8;border:0;border-radius:99px;padding:8px 22px;font-size:13px;font-family:inherit;flex:none;cursor:pointer}
-.fg.rd{color:#d0342c}
-#s1,#s4{background:#f4f4f6}
-#dl,#st{padding:max(calc(env(safe-area-inset-top,0px) + 18px),32px) 16px 0}
+.pk{display:grid;grid-template-columns:repeat(3,78px);gap:22px 26px;justify-content:center;flex:none}
+.pk button{width:78px;height:78px;border-radius:50%;border:0;background:#eceaf5;color:#3b2fb8;font-size:32px;font-weight:400;font-family:inherit;display:grid;place-items:center;padding:0;transition:transform .1s,background .1s;cursor:pointer}
+.pk button:active{background:#dcd8eb;transform:scale(.94)}
+.pk .bs{background:none}
+.pk .bs svg{width:34px;height:34px;stroke:#3b2fb8;stroke-width:1.6}
+.pk .bs:active{background:#eceaf5}
+.fg{margin-top:auto;padding-top:34px;background:none;border:0;display:flex;justify-content:center}
+.fg span{background:#eceaf5;color:#3b2fb8;border-radius:99px;padding:7px 22px;font-size:13px;font-family:inherit;cursor:pointer;display:inline-block}
+.fg.rd span{color:#d0342c}
 .dt{text-align:center;color:var(--p);font-size:18px;font-weight:700;margin:0 0 18px}
 .dhdr{margin:0 4px 12px}
 .dhdr b{display:block;color:var(--p);font-size:16px;font-weight:600;line-height:1.3}
@@ -690,15 +690,21 @@ function pin(onUnlock) {
   m.className = 'pn';
   m.innerHTML = `<div class="ps">
       <div class="gb"></div>
-      <div class="pt">กรอกรหัสผ่าน 8 หลัก</div>
+      <div class="pt">ระบุรหัสผ่าน</div>
       <div class="pd">${'<i></i>'.repeat(8)}</div>
       <div class="pk">
         ${[1,2,3,4,5,6,7,8,9].map(n => `<button data-k="${n}">${n}</button>`).join('')}
         <button class="bs" style="visibility:hidden"></button>
         <button data-k="0">0</button>
-        <button class="bs" data-k="del">⌫</button>
+        <button class="bs" data-k="del" aria-label="ลบ">
+          <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10V8a2 2 0 0 0-2-2H9l-6 6 6 6h10a2 2 0 0 0 2-2v-2"/>
+            <circle cx="21" cy="12" r="0.8" fill="currentColor" stroke="none"/>
+            <path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/>
+          </svg>
+        </button>
       </div>
-      <button class="fg" id="fgp">ลืมรหัสผ่าน?</button>
+      <div class="fg" id="fgp"><span>ลืมรหัสผ่าน</span></div>
     </div>`;
   $('#app').appendChild(m);
 
