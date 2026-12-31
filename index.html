@@ -131,9 +131,8 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .bn .sc b{position:absolute;top:-27px;width:59px;height:59px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center}
 .bn .sc b svg{font-size:32px}
 .bn .sc span{margin-top:30px}
-html:has(body.exp-open),body.exp-open,body.exp-open #app{background:#ffffff}
-body.exp-open .bn{background:#ffffff;border-top-color:#e6e6ef}
-body.exp-open .bn>*{opacity:0;pointer-events:none}
+html:has(body.exp-open),body.exp-open,body.exp-open #app{background:rgba(0,0,0,0.72)}
+body.exp-open .bn{display:none !important}
 .pg{padding:max(calc(env(safe-area-inset-top,0px) + 16px),30px) 16px}
 .pg h2{margin:0 0 14px;font-size:20px}
 .li{display:flex;align-items:center;gap:14px;border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer}
