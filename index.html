@@ -879,8 +879,12 @@ function expand() {
     applyTransform(smooth);
   };
   const clampPan = () => {
-    const maxX = Math.max(0, (zScale - 1) * 180);
-    const maxY = Math.max(0, (zScale - 1) * 115);
+    const cardW = 359 * s * zScale;
+    const cardH = 225 * s * zScale;
+    const visW = ah;
+    const visH = aw;
+    const maxX = Math.max(0, (cardW - visW) / 2 + 40) / s;
+    const maxY = Math.max(0, (cardH - visH) / 2 + 40) / s;
     zX = Math.max(-maxX, Math.min(maxX, zX));
     zY = Math.max(-maxY, Math.min(maxY, zY));
   };
