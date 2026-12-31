@@ -867,11 +867,12 @@ function expand() {
   const rot = m.querySelector('.rot');
   let zScale = 1, zX = 0, zY = 0;
   let pinching = false, startDist = 0, startScale = 1;
+  let startMidX = 0, startMidY = 0, startZX = 0, startZY = 0;
   let panning = false, psx = 0, psy = 0, stx = 0, sty = 0;
   let moved = false;
 
   const applyTransform = (smooth = false) => {
-    rot.style.transition = smooth ? 'transform .2s ease-out' : 'none';
+    rot.style.transition = smooth ? 'transform .22s ease-out' : 'none';
     rot.style.transform = `translate(-50%,-50%) rotate(90deg) translate(${zX}px,${zY}px) scale(${s * zScale})`;
   };
   const resetZoom = (smooth = false) => {
@@ -879,12 +880,25 @@ function expand() {
     applyTransform(smooth);
   };
   const clampPan = () => {
-    const maxX = Math.max(0, (zScale - 1) * 160);
-    const maxY = Math.max(0, (zScale - 1) * 100);
+    const maxX = Math.max(0, (zScale - 1) * 180);
+    const maxY = Math.max(0, (zScale - 1) * 115);
     zX = Math.max(-maxX, Math.min(maxX, zX));
     zY = Math.max(-maxY, Math.min(maxY, zY));
   };
   const getDist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const getMid = t => ({
+    x: (t[0].clientX + t[1].clientX) / 2,
+    y: (t[0].clientY + t[1].clientY) / 2
+  });
+  // Convert screen offset from modal center into card's rotated(90deg) unscaled coordinates
+  const toCardOffset = (sx, sy) => {
+    const r = m.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const dx = sx - cx;
+    const dy = sy - cy;
+    return { x: dy / s, y: -dx / s };
+  };
 
   applyTransform(false);
 
@@ -896,6 +910,11 @@ function expand() {
       panning = false;
       startDist = getDist(e.touches);
       startScale = zScale;
+      const mid = getMid(e.touches);
+      startMidX = mid.x;
+      startMidY = mid.y;
+      startZX = zX;
+      startZY = zY;
     } else if (e.touches.length === 1 && zScale > 1.02) {
       panning = true;
       psx = e.touches[0].clientX;
@@ -909,9 +928,20 @@ function expand() {
     if (pinching && e.touches.length === 2) {
       e.preventDefault();
       moved = true;
-      zScale = Math.max(1, Math.min(4, startScale * (getDist(e.touches) / startDist)));
-      if (zScale <= 1.02) { zX = 0; zY = 0; }
-      else clampPan();
+      const newScale = Math.max(1, Math.min(4, startScale * (getDist(e.touches) / startDist)));
+      const mid = getMid(e.touches);
+      const p0 = toCardOffset(startMidX, startMidY);
+      const p1 = toCardOffset(mid.x, mid.y);
+      // Keep the card point under the initial pinch midpoint anchored under the current midpoint
+      const ratio = newScale / startScale;
+      zScale = newScale;
+      if (zScale <= 1.02) {
+        zX = 0; zY = 0;
+      } else {
+        zX = p1.x - (p0.x - startZX) * ratio;
+        zY = p1.y - (p0.y - startZY) * ratio;
+        clampPan();
+      }
       applyTransform(false);
     } else if (panning && e.touches.length === 1) {
       e.preventDefault();
@@ -930,18 +960,37 @@ function expand() {
     if (pinching && e.touches.length < 2) {
       pinching = false;
       if (zScale < 1.05) resetZoom(true);
+      else if (e.touches.length === 1) {
+        // Seamlessly switch to 1-finger pan when lifting one finger
+        panning = true;
+        psx = e.touches[0].clientX;
+        psy = e.touches[0].clientY;
+        stx = zX;
+        sty = zY;
+      }
     }
     if (panning && e.touches.length === 0) panning = false;
   }, { passive: true });
 
-  // Double-tap resets zoom when zoomed in
+  // Double-tap zooms into the tapped spot or resets when already zoomed in
   let lastTap = 0;
   m.addEventListener('click', e => {
     if (e.target === m || e.target.className === 'xb') { m.remove(); return; }
     if (moved) return;
     const now = Date.now();
-    if (zScale > 1.05 && now - lastTap < 300) {
-      resetZoom(true);
+    if (now - lastTap < 300) {
+      if (zScale > 1.05) {
+        resetZoom(true);
+      } else {
+        const pt = toCardOffset(e.clientX, e.clientY);
+        zScale = 2.4;
+        zX = -pt.x * (zScale - 1);
+        zY = -pt.y * (zScale - 1);
+        clampPan();
+        applyTransform(true);
+      }
+      lastTap = 0;
+      return;
     }
     lastTap = now;
   });
