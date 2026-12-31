@@ -265,6 +265,14 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 @keyframes ldwave{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
 /* TC-037 popup */
 .np{position:absolute;inset:0;z-index:35;background:rgba(15,10,50,.45);display:grid;place-items:center;padding:24px;animation:pfi .2s}
+/* History Screen (ประวัติการทำรายการ) */
+.hd-date{color:var(--p);font-size:15.5px;font-weight:500;margin:18px 4px 10px}
+.hd-date:first-of-type{margin-top:6px}
+.h-card{background:#ffffff;border-radius:16px;padding:15px 16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.h-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.h-top b{font-size:15.5px;font-weight:500;color:#222}
+.h-ok{color:#38a852;font-size:13.5px;font-weight:500}
+.h-desc{color:#7a7a90;font-size:12.5px;line-height:1.4}
 .np-card{width:100%;max-width:320px;background:#fff;border-radius:26px;padding:28px 22px 22px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.22)}
 .np-card h3{margin:0 0 12px;color:var(--p);font-size:21px;font-weight:700}
 .np-card p{margin:0 0 14px;color:#333;font-size:15px;line-height:1.45}
@@ -358,7 +366,7 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
   <section class="scr" id="s1" style="background:#f5f5fa"><div id="dl"></div></section>
 
   <!-- History Screen -->
-  <section class="scr" id="s3"><div class="pg"><h2>ประวัติ</h2><div id="l3"></div></div></section>
+  <section class="scr" id="s3" style="background:#f5f5fa"><div class="pg"><h2 class="dt">ประวัติการทำรายการ</h2><div id="l3"></div></div></section>
 
   <!-- Settings Screen -->
   <section class="scr" id="s4"><div id="st"></div></section>
@@ -1243,8 +1251,17 @@ function viewDocFullscreen(title, imgs, portrait = false) {
 }
 
 // History tab
-$('#l3').innerHTML = docs.slice(0, 5).map((d, i) => `
-  <div class="li"><i>${ic(P[d[1]])}</i><div><b>${d[2]}</b><small>เมื่อ ${i + 1} วันที่แล้ว · ตัวอย่าง</small></div></div>`).join('');
+const histData = [
+  { date: '6 กรกฎาคม พ.ศ. 2569', count: 2 },
+  { date: '5 กรกฎาคม พ.ศ. 2569', count: 2 },
+  { date: '3 กรกฎาคม พ.ศ. 2569', count: 1 }
+];
+$('#l3').innerHTML = histData.map(g => `
+  <div class="hd-date">${g.date}</div>
+  ${`<div class="h-card">
+    <div class="h-top"><b>ยืนยันตัวตน</b><span class="h-ok">ยินยอม</span></div>
+    <div class="h-desc">ระบบบริหารจัดการบัญชีผู้ใช้ มีการร้องขอให้ท่านยืนยันตัวตน</div>
+  </div>`.repeat(g.count)}`).join('');
 
 // Banners & Announcements
 const cr = $('#cr'), dts = $('#dts');
