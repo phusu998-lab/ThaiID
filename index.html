@@ -770,14 +770,13 @@ function pin(onUnlock) {
             LK = false;
             paint();
             if (onUnlock) onUnlock();
-          }, 650);
+          });
         } else {
+          pd.classList.remove('sk');
+          void pd.offsetWidth;
           pd.classList.add('sk');
-          setTimeout(() => {
-            pd.classList.remove('sk');
-            val = '';
-            upd();
-          }, 420);
+          val = '';
+          setTimeout(upd, 200);
         }
       }
     };
@@ -968,16 +967,22 @@ function expand() {
         stx = zX;
         sty = zY;
       }
+    } else if (panning && e.touches.length === 0) {
+      panning = false;
     }
-    if (panning && e.touches.length === 0) panning = false;
   }, { passive: true });
 
-  // Single tap flips the card when unzoomed; close on backdrop or X button
+  // Single tap flips the card when unzoomed; ignore rapid/double taps while flipping
+  let flipLock = false;
   m.addEventListener('click', e => {
     if (e.target === m || e.target.className === 'xb') { m.remove(); return; }
-    if (!e.target.closest('.fl') || zScale > 1.05 || moved) return;
+    if (!e.target.closest('.fl') || zScale > 1.05 || moved || flipLock) return;
     const f = m.querySelector('.fi');
-    if (f) f.classList.toggle('f');
+    if (f) {
+      flipLock = true;
+      f.classList.toggle('f');
+      setTimeout(() => { flipLock = false; }, 820);
+    }
   });
 }
 
