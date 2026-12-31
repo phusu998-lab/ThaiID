@@ -881,10 +881,9 @@ function expand() {
   const clampPan = () => {
     const cardW = 359 * s * zScale;
     const cardH = 225 * s * zScale;
-    const visW = ah;
-    const visH = aw;
-    const maxX = Math.max(0, (cardW - visW) / 2 + 40) / s;
-    const maxY = Math.max(0, (cardH - visH) / 2 + 40) / s;
+    // Allow generous free panning so any edge/corner can be pulled past the screen center
+    const maxX = Math.max(cardW * 0.5, ah * 0.45);
+    const maxY = Math.max(cardH * 0.5, aw * 0.45);
     zX = Math.max(-maxX, Math.min(maxX, zX));
     zY = Math.max(-maxY, Math.min(maxY, zY));
   };
@@ -893,14 +892,14 @@ function expand() {
     x: (t[0].clientX + t[1].clientX) / 2,
     y: (t[0].clientY + t[1].clientY) / 2
   });
-  // Convert screen offset from modal center into card's rotated(90deg) unscaled coordinates
+  // Convert screen offset from modal center into card's rotated(90deg) pixel coordinates (1:1 with finger)
   const toCardOffset = (sx, sy) => {
     const r = m.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
     const dx = sx - cx;
     const dy = sy - cy;
-    return { x: dy / s, y: -dx / s };
+    return { x: dy, y: -dx };
   };
 
   applyTransform(false);
@@ -924,6 +923,37 @@ function expand() {
       psy = e.touches[0].clientY;
       stx = zX;
       sty = zY;
+    }
+  }, { passive: false });
+
+  m.addEventListener('touchmove', e => {
+    if (pinching && e.touches.length === 2) {
+      e.preventDefault();
+      moved = true;
+      const newScale = Math.max(1, Math.min(4, startScale * (getDist(e.touches) / startDist)));
+      const mid = getMid(e.touches);
+      const p0 = toCardOffset(startMidX, startMidY);
+      const p1 = toCardOffset(mid.x, mid.y);
+      const ratio = newScale / startScale;
+      zScale = newScale;
+      if (zScale <= 1.02) {
+        zX = 0; zY = 0;
+      } else {
+        zX = p1.x - (p0.x - startZX) * ratio;
+        zY = p1.y - (p0.y - startZY) * ratio;
+        clampPan();
+      }
+      applyTransform(false);
+    } else if (panning && e.touches.length === 1) {
+      e.preventDefault();
+      moved = true;
+      const dx = e.touches[0].clientX - psx;
+      const dy = e.touches[0].clientY - psy;
+      // 1:1 finger tracking in rotated(90deg) space (no division by s)
+      zX = stx + dy;
+      zY = sty - dx;
+      clampPan();
+      applyTransform(false);
     }
   }, { passive: false });
 
