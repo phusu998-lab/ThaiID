@@ -1015,7 +1015,7 @@ function openDoc(id) {
   if (!d) return;
   const imgs = S.docs[id] || [];
   if (id !== 'home' && id !== 'birth' && !imgs.length) {
-    showNoData(d[2]);
+    showLoad(() => showNoData(d[2]), 550);
     return;
   }
   const m = document.createElement('div');
