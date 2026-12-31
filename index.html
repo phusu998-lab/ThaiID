@@ -116,7 +116,7 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .li small{color:var(--mu);display:block}
 #tt{position:absolute;bottom:calc(var(--nh) + 70px);left:50%;transform:translateX(-50%);background:var(--p);color:#fff;padding:8px 16px;border-radius:12px;font-size:13px;z-index:30;white-space:nowrap}
 .md{position:absolute;inset:0;background:#000b;z-index:15;animation:pfi .2s}
-.rot{position:absolute;left:50%;top:50%;width:359px;height:225px}
+.rot{position:absolute;left:50%;top:50%;width:359px;height:225px;will-change:transform}
 .rot .fl{margin:0;width:100%;height:100%}
 .xb{position:absolute;top:max(calc(env(safe-area-inset-top,0px) + 8px),16px);right:16px;width:40px;height:40px;border-radius:50%;border:0;background:#ffffff33;color:#fff;font-size:18px;z-index:2;cursor:pointer}
 .hn2{position:absolute;bottom:22px;left:0;right:0;text-align:center;color:#fff;font-size:12px;opacity:.85;pointer-events:none;margin:0}
@@ -873,7 +873,7 @@ function expand() {
 
   const applyTransform = (smooth = false) => {
     rot.style.transition = smooth ? 'transform .22s ease-out' : 'none';
-    rot.style.transform = `translate(-50%,-50%) rotate(90deg) translate(${zX}px,${zY}px) scale(${s * zScale})`;
+    rot.style.transform = `translate3d(-50%,-50%,0) rotate(90deg) translate3d(${zX}px,${zY}px,0) scale(${s * zScale})`;
   };
   const resetZoom = (smooth = false) => {
     zScale = 1; zX = 0; zY = 0;
@@ -942,7 +942,7 @@ function expand() {
         zY = p1.y - (p0.y - startZY) * ratio;
         clampPan();
       }
-      applyTransform(false);
+      if (!m._raf) m._raf = requestAnimationFrame(() => { m._raf = null; applyTransform(false); });
     } else if (panning && e.touches.length === 1) {
       e.preventDefault();
       moved = true;
@@ -952,7 +952,7 @@ function expand() {
       zX = stx + dy / s;
       zY = sty - dx / s;
       clampPan();
-      applyTransform(false);
+      if (!m._raf) m._raf = requestAnimationFrame(() => { m._raf = null; applyTransform(false); });
     }
   }, { passive: false });
 
@@ -1281,7 +1281,7 @@ function drawAnn() {
 }
 
 // Profile editor modal
-let im = null, z = 1, ox = 0, oy = 0, dr = null, chg = false;
+let im = null, z = 1, ox = 0, oy = 0, dr = null, chg = false, dwRaf = null;
 const W = 240, H = 300;
 function dw() {
   const cv = $('#cv');
@@ -1292,6 +1292,9 @@ function dw() {
   if (!im) return;
   const s = Math.max(W / im.width, H / im.height) * z;
   c.drawImage(im, (W - im.width * s) / 2 + ox, (H - im.height * s) / 2 + oy, im.width * s, im.height * s);
+}
+function schedDw() {
+  if (!dwRaf) dwRaf = requestAnimationFrame(() => { dwRaf = null; dw(); });
 }
 
 function edit() {
@@ -1329,9 +1332,9 @@ function edit() {
   const cv = $('#cv');
   if (S.ph) { im = new Image(); im.onload = dw; im.src = S.ph; }
   dw();
-  $('#zm').oninput = e => { z = +e.target.value; chg = true; dw(); };
+  $('#zm').oninput = e => { z = +e.target.value; chg = true; schedDw(); };
   cv.onpointerdown = e => { dr = { x: e.clientX, y: e.clientY, a: ox, b: oy }; cv.setPointerCapture(e.pointerId); };
-  cv.onpointermove = e => { if (!dr) return; ox = dr.a + e.clientX - dr.x; oy = dr.b + e.clientY - dr.y; chg = true; dw(); };
+  cv.onpointermove = e => { if (!dr) return; ox = dr.a + e.clientX - dr.x; oy = dr.b + e.clientY - dr.y; chg = true; schedDw(); };
   cv.onpointerup = () => dr = null;
   $('#fi').onchange = e => {
     const fl = e.target.files[0];
