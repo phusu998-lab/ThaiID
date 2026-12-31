@@ -881,9 +881,10 @@ function expand() {
   const clampPan = () => {
     const cardW = 359 * s * zScale;
     const cardH = 225 * s * zScale;
-    // Allow generous free panning so any edge/corner can be pulled past the screen center
-    const maxX = Math.max(cardW * 0.5, ah * 0.45);
-    const maxY = Math.max(cardH * 0.5, aw * 0.45);
+    const gap = 24;
+    // Stop when the card edge reaches the screen edge plus a small gap
+    const maxX = Math.max(0, (cardW - ah) / 2 + gap);
+    const maxY = Math.max(0, (cardH - aw) / 2 + gap);
     zX = Math.max(-maxX, Math.min(maxX, zX));
     zY = Math.max(-maxY, Math.min(maxY, zY));
   };
@@ -981,11 +982,12 @@ function expand() {
       moved = true;
       const dx = e.touches[0].clientX - psx;
       const dy = e.touches[0].clientY - psy;
-      // Map screen drag deltas to the rotate(90deg) coordinate system
-      zX = stx + dy / s;
-      zY = sty - dx / s;
+      // Higher sensitivity (1.45x) in rotated(90deg) space
+      const sens = 1.45;
+      zX = stx + dy * sens;
+      zY = sty - dx * sens;
       clampPan();
-      if (!m._raf) m._raf = requestAnimationFrame(() => { m._raf = null; applyTransform(false); });
+      applyTransform(false);
     }
   }, { passive: false });
 
