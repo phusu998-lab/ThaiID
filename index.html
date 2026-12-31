@@ -135,6 +135,7 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .bn .sc span{margin-top:0}
 html.exp-open,body.exp-open,body.exp-open #app{background-color:rgb(71, 71, 71)}
 body.exp-open .bn{z-index:5}
+html.ld-open,body.ld-open,body.ld-open #app{background-color:rgb(203, 202, 209)}
 .pg{padding:max(calc(env(safe-area-inset-top,0px) + 16px),30px) 16px}
 .pg h2{margin:0 0 14px;font-size:20px}
 .li{display:flex;align-items:center;gap:14px;border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer}
@@ -638,8 +639,12 @@ function showLoad(cb, ms = 650) {
   d.className = 'ld';
   d.innerHTML = `<div class="ld-box"><div class="ld-ring"></div><div class="ld-ball"><div class="ld-wave"></div><div class="ld-wave w2"></div></div></div>`;
   $('#app').appendChild(d);
+  document.documentElement.classList.add('ld-open');
+  document.body.classList.add('ld-open');
   setTimeout(() => {
     d.remove();
+    document.documentElement.classList.remove('ld-open');
+    document.body.classList.remove('ld-open');
     if (cb) cb();
   }, ms);
 }
