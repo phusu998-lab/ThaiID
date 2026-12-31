@@ -131,13 +131,17 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
 .bn .sc b{position:absolute;top:-27px;width:59px;height:59px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center}
 .bn .sc b svg{font-size:32px}
 .bn .sc span{margin-top:30px}
+.bn::after{content:"";position:absolute;left:0;right:0;top:100%;height:env(safe-area-inset-bottom,34px);background:var(--bg);pointer-events:none}
+html:has(body.exp-open),body.exp-open,body.exp-open #app{background:#474747}
+body.exp-open .bn,body.exp-open .bn::after{background:#474747;border-top-color:#474747}
+body.exp-open .bn>*{opacity:0;pointer-events:none}
 .pg{padding:max(calc(env(safe-area-inset-top,0px) + 16px),30px) 16px}
 .pg h2{margin:0 0 14px;font-size:20px}
 .li{display:flex;align-items:center;gap:14px;border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer}
 .li i{width:46px;height:46px;border-radius:50%;background:var(--l);color:var(--p);display:grid;place-items:center;font-size:24px;flex:none}
 .li small{color:var(--mu);display:block}
 #tt{position:absolute;bottom:calc(var(--nh) + 70px);left:50%;transform:translateX(-50%);background:var(--p);color:#fff;padding:8px 16px;border-radius:12px;font-size:13px;z-index:30;white-space:nowrap}
-.md{position:fixed;inset:0;width:100vw;height:100vh;height:-webkit-fill-available;height:100dvh;background:rgba(0,0,0,0.72);z-index:15;animation:pfi .2s}
+.md{position:fixed;inset:0;width:100vw;height:100vh;height:-webkit-fill-available;height:100dvh;background:rgba(0,0,0,0.72);z-index:20;animation:pfi .2s}
 .rot{position:absolute;left:50%;top:50%;width:359px;height:225px;will-change:transform}
 .rot .fl{margin:0;width:100%;height:100%}
 .xb{position:absolute;top:max(calc(env(safe-area-inset-top,0px) + 8px),16px);right:16px;width:40px;height:40px;border-radius:50%;border:0;background:#ffffff33;color:#fff;font-size:18px;z-index:2;cursor:pointer}
@@ -907,6 +911,7 @@ function expand() {
   m.style.touchAction = 'none';
   m.innerHTML = '<button class="xb">✕</button><div class="rot">' + cardF() + '</div>';
   a.appendChild(m);
+  document.body.classList.add('exp-open');
   pos(m);
 
   const rot = m.querySelector('.rot');
@@ -981,37 +986,6 @@ function expand() {
       const mid = getMid(e.touches);
       const p0 = toCardOffset(startMidX, startMidY);
       const p1 = toCardOffset(mid.x, mid.y);
-      const ratio = newScale / startScale;
-      zScale = newScale;
-      if (zScale <= 1.02) {
-        zX = 0; zY = 0;
-      } else {
-        zX = p1.x - (p0.x - startZX) * ratio;
-        zY = p1.y - (p0.y - startZY) * ratio;
-        clampPan();
-      }
-      applyTransform(false);
-    } else if (panning && e.touches.length === 1) {
-      e.preventDefault();
-      moved = true;
-      const dx = e.touches[0].clientX - psx;
-      const dy = e.touches[0].clientY - psy;
-      // 1:1 finger tracking in rotated(90deg) space (no division by s)
-      zX = stx + dy;
-      zY = sty - dx;
-      clampPan();
-      applyTransform(false);
-    }
-  }, { passive: false });
-
-  m.addEventListener('touchmove', e => {
-    if (pinching && e.touches.length === 2) {
-      e.preventDefault();
-      moved = true;
-      const newScale = Math.max(1, Math.min(4, startScale * (getDist(e.touches) / startDist)));
-      const mid = getMid(e.touches);
-      const p0 = toCardOffset(startMidX, startMidY);
-      const p1 = toCardOffset(mid.x, mid.y);
       // Keep the card point under the initial pinch midpoint anchored under the current midpoint
       const ratio = newScale / startScale;
       zScale = newScale;
@@ -1057,7 +1031,7 @@ function expand() {
   // Single tap flips the card when unzoomed; ignore rapid/double taps while flipping
   let flipLock = false;
   m.addEventListener('click', e => {
-    if (e.target === m || e.target.className === 'xb') { m.remove(); return; }
+    if (e.target === m || e.target.className === 'xb') { document.body.classList.remove('exp-open'); m.remove(); return; }
     if (!e.target.closest('.fl') || zScale > 1.05 || moved || flipLock) return;
     const f = m.querySelector('.fi');
     if (f) {
@@ -1273,11 +1247,6 @@ const getBnStep = () => {
   const first = bnTrack && bnTrack.querySelector('.sl');
   return first ? Math.round(first.getBoundingClientRect().width) + BN_GAP : 320;
 };
-
-function updateBnDots(i) {
-  const real = ((i % S.bn.length) + S.bn.length) % S.bn.length;
-  dts.querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === real));
-}
 
 function goBanner(i, animate = true) {
   if (!bnTrack) return;
