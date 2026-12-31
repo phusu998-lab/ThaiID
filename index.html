@@ -361,7 +361,7 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-l
   <section class="scr" id="s3"><div class="pg"><h2>ประวัติ</h2><div id="l3"></div></div></section>
 
   <!-- Settings Screen -->
-  <section class="scr" id="s4" style="background:#f5f5fa"><div id="st"></div></section>
+  <section class="scr" id="s4"><div id="st"></div></section>
 
   <!-- Chat FAB -->
   <button class="fab" data-t="แชทตัวอย่าง" aria-label="แชท">
@@ -393,7 +393,7 @@ const P = {
 };
 
 const docs = [
-  ['id', 'u', 'บัตรประจำตัวประชาชน', 'บัตรประจำตัวประชาชน', 'ki'],
+  ['idcard', 'u', 'บัตรประจำตัวประชาชน', 'บัตรประจำตัวประชาชน', 'ki'],
   ['home', 'h', 'ทะเบียนบ้าน', 'ข้อมูลทะเบียนบ้าน', 'kg'],
   ['birth', 'b', 'สูติบัตร', 'ข้อมูลการเกิด สถานที่เกิด บิดา มารดา', 'kg'],
   ['marry', 'he', 'ทะเบียนสมรส', 'ทะเบียนการสมรส', 'kr'],
@@ -403,18 +403,173 @@ const docs = [
   ['gun3', 'g', 'ใบอนุญาตอาวุธปืน แบบ ป.3', 'รายการใบอนุญาตให้ซื้ออาวุธปืน (แบบ ป.3)', 'ki']
 ];
 
-const DB_NAME = 'dp_db', DB_STORE = 'kv';
+const docGroups = [
+  ['idcard'],
+  ['home', 'birth'],
+  ['marry', 'divorce'],
+  ['cripple'],
+  ['gun4', 'gun3']
+];
+
+function drawDocs() {
+  const el = $('#dl');
+  if (!el) return;
+  const byId = Object.fromEntries(docs.map(d => [d[0], d]));
+  const groupsHtml = docGroups.map(grp => `
+    <div class="dg">
+      ${grp.map(id => {
+        const d = byId[id];
+        return `<div class="dr" data-doc="${d[0]}"><i class="${d[4]}">${ic(P[d[1]])}</i><div style="flex:1"><b>${E(d[2])}</b><small>${E(d[3])}</small></div></div>`;
+      }).join('')}
+    </div>`).join('');
+  el.innerHTML = `<div class="pg">
+    <h2 class="dt">เอกสาร</h2>
+    <div class="dhdr"><b>รวมเอกสารที่เกี่ยวข้อง</b><small>แสดงรายการเอกสารทั้งหมด</small></div>
+    ${groupsHtml}
+  </div>`;
+  el.querySelectorAll('[data-doc]').forEach(r => r.onclick = () => gate(() => openDoc(r.dataset.doc)));
+}
+
+const FOLD = '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
+
+let S = {
+  pre: 'นางสาว',
+  th: 'สมหญิง ตัวอย่างดี',
+  en: 'Somying',
+  ln: 'Tuangdee',
+  dob: '2000-01-01',
+  issueDate: '2026-07-01',
+  expDate: '2034-10-02',
+  addr: '99/9 ถ.ตัวอย่าง แขวงสมมติ เขตตัวอย่าง กรุงเทพมหานคร',
+  no: '0 0000 00000 00 0',
+  ph: '',
+  fimg: '',
+  bimg: '',
+  an: null,
+  bn: ['', '', ''],
+  pin: '00000000',
+  docs: {},
+  bio: false,
+  noti: true,
+  tscale: 1,
+  tw: 400,
+  wmOn: true,
+  wmOp: 0.55,
+  wmImg: '',
+  wmX: 0,
+  wmY: 0,
+  wmS: 1
+};
+
+try {
+  Object.assign(S, JSON.parse(localStorage.getItem('dp_prof') || '{}'));
+} catch (e) {}
+if (!Array.isArray(S.an)) S.an = [];
+if (!Array.isArray(S.bn) || !S.bn.length) S.bn = ['', '', ''];
+// Default transparent circular emblem pattern matching attached photo (no DEMO text)
+const makeWmSvg = (items) => {
+  const emblem = (cx, cy, r = 34, txtPos = 'right') => {
+    const label = txtPos === 'right'
+      ? `<text x="${r + 7}" y="4" font-family="Kanit,sans-serif" font-size="11" font-weight="500" fill="#000" transform="rotate(-90 ${r + 7} 4)" text-anchor="middle">กรมการปกครอง</text>`
+      : txtPos === 'top'
+      ? `<text x="0" y="${-(r + 6)}" font-family="Kanit,sans-serif" font-size="11" font-weight="500" fill="#000" text-anchor="middle" transform="rotate(180 0 ${-(r + 6)})">กรมการปกครอง</text>`
+      : txtPos === 'left'
+      ? `<text x="${-(r + 7)}" y="4" font-family="Kanit,sans-serif" font-size="11" font-weight="500" fill="#000" transform="rotate(90 ${-(r + 7)} 4)" text-anchor="middle">กรมการปกครอง</text>`
+      : '';
+    return `
+      <g transform="translate(${cx},${cy})">
+        <circle r="${r}" fill="none" stroke="#000" stroke-width="1.8"/>
+        <circle r="${r - 4}" fill="none" stroke="#000" stroke-width="0.9"/>
+        <circle r="${r - 9}" fill="none" stroke="#000" stroke-width="1.1" stroke-dasharray="2.5 2"/>
+        <circle r="${r - 14}" fill="none" stroke="#000" stroke-width="0.8"/>
+        <path d="M0 ${-(r - 15)} C8 ${-(r - 19)}, 14 -6, 8 4 C14 10, 4 16, 0 10 C-4 16, -14 10, -8 4 C-14 -6, -8 ${-(r - 19)}, 0 ${-(r - 15)} Z" fill="none" stroke="#000" stroke-width="1.3"/>
+        <path d="M-9 -2 Q0 -11 9 -2 Q0 7 -9 -2 Z" fill="none" stroke="#000" stroke-width="1"/>
+        <circle r="2.6" fill="#000"/>
+        ${label}
+      </g>`;
+  };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 359 225">${items.map(e => emblem(...e)).join('')}</svg>`;
+  return 'url("data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '")';
+};
+
+// Split emblems into two groups so they shine in opposite directions
+const DEFAULT_WM_SVG_A = makeWmSvg([
+  [6, 56, 33, 'right'],
+  [168, 52, 33, 'top'],
+  [242, 118, 33, 'left'],
+  [76, 178, 33, 'top']
+]);
+const DEFAULT_WM_SVG_B = makeWmSvg([
+  [86, 62, 33, 'right'],
+  [288, 58, 33, 'right'],
+  [160, 148, 33, 'left'],
+  [258, 200, 33, 'right']
+]);
+
+function wmOverlay() {
+  if (!S.wmOn || S.wmOp <= 0) return '';
+  if (S.wmImg) {
+    const st = `--wmo:${S.wmOp};--wmi:url("${S.wmImg}");--wmx:${S.wmX || 0}%;--wmy:${S.wmY || 0}%;--wms:${S.wmS || 1};`;
+    return `<div class="wm-wrap"><div class="wm" style='${st}'></div><div class="wm-sheen" style='${st}'></div></div>`;
+  }
+  const stA = `--wmo:${S.wmOp};--wmi:${DEFAULT_WM_SVG_A};--wmx:${S.wmX || 0}%;--wmy:${S.wmY || 0}%;--wms:${S.wmS || 1};`;
+  const stB = `--wmo:${S.wmOp};--wmi:${DEFAULT_WM_SVG_B};--wmx:${S.wmX || 0}%;--wmy:${S.wmY || 0}%;--wms:${S.wmS || 1};`;
+  return `<div class="wm-wrap">
+    <div class="wm" style='${stA}'></div><div class="wm-sheen" style='${stA}'></div>
+    <div class="wm alt" style='${stB}'></div><div class="wm-sheen alt" style='${stB}'></div>
+  </div>`;
+}
+
+function applyType() {
+  let st = $('#type_st');
+  if (!st) {
+    st = document.createElement('style');
+    st.id = 'type_st';
+    document.head.appendChild(st);
+  }
+  const sc = +S.tscale || 1;
+  const w = +S.tw || 400;
+  st.textContent = `
+    .sh h3{font-size:${(18*sc).toFixed(1)}px;font-weight:${Math.min(700, w+200)}}
+    .an .h b{font-size:${(14*sc).toFixed(1)}px;font-weight:${Math.min(700, w+200)}}
+    .an p{font-size:${(12*sc).toFixed(1)}px;font-weight:${w}}
+    .dr b{font-size:${(15*sc).toFixed(1)}px;font-weight:${Math.min(700, w+100)}}
+    .dr small{font-size:${(11.5*sc).toFixed(1)}px;font-weight:${w}}
+    .mg{font-size:${(13*sc).toFixed(1)}px;font-weight:${w}}
+    .tx b{font-size:${(16*sc).toFixed(1)}px;font-weight:${Math.min(700, w+200)}}
+    .pt{font-size:${(17*sc).toFixed(1)}px;font-weight:${Math.min(700, w+100)}}
+    .pk button{font-size:${(30*sc).toFixed(1)}px;font-weight:${Math.min(700, w+100)}}
+  `;
+}
+
+let ttTimer = null;
+function toast(msg) {
+  const el = $('#tt');
+  if (!el) return;
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(ttTimer);
+  ttTimer = setTimeout(() => { el.hidden = true; }, 2200);
+}
+
+function gate(cb) {
+  if (LK) pin(cb);
+  else if (cb) cb();
+}
+
+// IndexedDB helper for large images (ID card, watermark PNG, documents, banners)
+const DB_NAME = 'dp_store';
+const DB_STORE = 'kv';
+let idbPromise = null;
 function openIDB() {
-  return new Promise((res, rej) => {
+  if (idbPromise) return idbPromise;
+  idbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      if (!req.result.objectStoreNames.contains(DB_STORE)) {
-        req.result.createObjectStore(DB_STORE);
-      }
-    };
-    req.onsuccess = () => res(req.result);
-    req.onerror = () => rej(req.error);
+    req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
   });
+  return idbPromise;
 }
 function idbGet(key) {
   return openIDB().then(db => new Promise((res, rej) => {
@@ -424,96 +579,6 @@ function idbGet(key) {
     req.onerror = () => rej(req.error);
   }));
 }
-
-let savedLite = {};
-try { savedLite = JSON.parse(localStorage.getItem('dp_prof') || '{}'); } catch (e) {}
-const S = Object.assign({
-  pre: 'นาย',
-  th: 'ตัวอย่าง สมมติ',
-  en: 'Sample',
-  ln: 'User',
-  dob: '2000-01-01',
-  issueDate: '2026-07-01',
-  expDate: '2034-10-02',
-  addr: '123 ถ.ตัวอย่าง แขวงตัวอย่าง เขตตัวอย่าง กรุงเทพมหานคร',
-  no: '1 2345 67890 12 3',
-  pin: '00000000',
-  ph: '',
-  fimg: '',
-  bimg: '',
-  wmOn: true,
-  wmOp: 0.55,
-  wmX: 0,
-  wmY: 0,
-  wmS: 1,
-  wmImg: '',
-  tscale: 1,
-  tw: 400,
-  bio: false,
-  noti: true,
-  docs: {},
-  bn: ['', '', ''],
-  an: []
-}, savedLite);
-
-let ttTimer = null;
-function toast(msg) {
-  const t = $('#tt');
-  if (!t) return;
-  t.textContent = msg;
-  t.hidden = false;
-  clearTimeout(ttTimer);
-  ttTimer = setTimeout(() => { t.hidden = true; }, 2200);
-}
-function gate(cb) {
-  if (LK) return pin(cb);
-  if (cb) cb();
-}
-function wmOverlay() {
-  if (!S.wmOn) return '';
-  const mi = S.wmImg
-    ? `url("${S.wmImg}")`
-    : 'radial-gradient(circle at 25% 30%,#000 18%,transparent 19%),radial-gradient(circle at 75% 70%,#000 18%,transparent 19%)';
-  const style = `--wmi:${mi};--wmo:${S.wmOp ?? 0.55};--wmx:${S.wmX || 0}%;--wmy:${S.wmY || 0}%;--wms:${S.wmS || 1}`;
-  return `<div class="wm-wrap" style="${style}"><div class="wm"></div><div class="wm-sheen"></div><div class="wm alt"></div><div class="wm-sheen alt"></div></div>`;
-}
-
-function drawDocs() {
-  const el = $('#dl');
-  if (!el) return;
-  const groups = [
-    ['id'],
-    ['home', 'birth'],
-    ['marry', 'divorce'],
-    ['cripple'],
-    ['gun4', 'gun3']
-  ];
-  const row = id => {
-    const d = docs.find(x => x[0] === id);
-    return `<div class="dr" data-doc="${d[0]}"><i class="${d[4]}">${ic(P[d[1]])}</i><div style="flex:1"><b>${E(d[2])}</b><small>${E(d[3])}</small></div></div>`;
-  };
-  el.innerHTML = `<div class="pg">
-    <h2 class="dt">เอกสาร</h2>
-    <div class="dhdr"><b>รวมเอกสารที่เกี่ยวข้อง</b><small>แสดงรายการเอกสารทั้งหมด</small></div>
-    ${groups.map(g => `<div class="dg">${g.map(row).join('')}</div>`).join('')}
-  </div>`;
-  el.querySelectorAll('[data-doc]').forEach(r => r.onclick = () => gate(() => {
-    const id = r.dataset.doc;
-    if (id === 'id') return openCardInfo();
-    openDoc(id);
-  }));
-}
-
-function applyType() {
-  const scale = (typeof S !== 'undefined' && +S.tscale) ? +S.tscale : 1;
-  const weight = (typeof S !== 'undefined' && +S.tw) ? +S.tw : 400;
-  document.documentElement.style.setProperty('--tscale', scale);
-  document.documentElement.style.setProperty('--tw', weight);
-  document.body.style.fontWeight = String(weight);
-  const app = $('#app');
-  if (app) app.style.fontSize = (16 * scale) + 'px';
-}
-
 function idbSet(key, val) {
   return openIDB().then(db => new Promise((res, rej) => {
     const tx = db.transaction(DB_STORE, 'readwrite');
@@ -793,21 +858,21 @@ function openCardInfo() {
       <span>ข้อมูลบัตร</span>
     </div>
     <div class="dsh cif-sheet">
-      <h2 class="cif-t">บัตรประจำตัวประชาชน</h2>
-      <p class="cif-sub">Thai National ID Card</p>
+      <h2 class="cif-t">รูปหน้าบัตร</h2>
+      <p class="cif-sub">รูปหน้าบัตรประจำตัวประชาชน</p>
       <div class="cif-ph">${S.ph ? `<img src="${S.ph}" alt="">` : ic(P.u)}</div>
       <div class="cif-no-lbl">เลขประจำตัวประชาชน</div>
       <div class="cif-no">${fmtNo}</div>
       <div class="cif-box">
         <div class="cif-name-th">${E(S.pre + ' ' + S.th)}</div>
-        <div class="cif-name-en">${E(S.en + ' ' + S.ln)}</div>
-        <div class="cif-lbl">เกิดวันที่ / Date of Birth</div>
-        <div class="cif-val">${dobTh}</div>
-        <div class="cif-lbl">ที่อยู่ / Address</div>
+        <div class="cif-name-en">${E((S.pre === 'นาย' ? 'Mr.' : S.pre === 'นาง' ? 'Mrs.' : 'Ms.') + ' ' + S.en + ' ' + S.ln)}</div>
+        <div class="cif-lbl">ที่อยู่</div>
         <div class="cif-val">${E(S.addr)}</div>
+        <div class="cif-lbl">เกิดวันที่</div>
+        <div class="cif-val">${dobTh}</div>
         <div class="cif-row">
-          <div><div class="cif-lbl">วันออกบัตร</div><div class="cif-val">${issTh}</div></div>
-          <div><div class="cif-lbl">วันบัตรหมดอายุ</div><div class="cif-val">${expTh}</div></div>
+          <div><div class="cif-lbl">วันที่ออกบัตร</div><div class="cif-val">${issTh}</div></div>
+          <div><div class="cif-lbl">วันที่หมดอายุ</div><div class="cif-val">${expTh}</div></div>
         </div>
       </div>
     </div>`;
@@ -1015,7 +1080,7 @@ function openDoc(id) {
   if (!d) return;
   const imgs = S.docs[id] || [];
   if (id !== 'home' && id !== 'birth' && !imgs.length) {
-    showLoad(() => showNoData(d[2]), 550);
+    showLoad(() => showNoData(d[2]), 650);
     return;
   }
   const m = document.createElement('div');
@@ -1044,25 +1109,25 @@ function openDoc(id) {
 }
 
 function viewDocFullscreen(title, imgs, portrait = false) {
-    $('#st').innerHTML = `<div class="pg">
-      <h2 class="dt">การตั้งค่า</h2>
-      ${admin}
-      <div class="dg">
-        <div class="dr" id="st_pc"><i class="kg">${ic(I.lk)}</i><div style="flex:1"><b>เปลี่ยนรหัสผ่าน</b><small>เปลี่ยนรหัสผ่านในรูปแบบ PIN</small></div></div>
-      </div>
-      <div class="dg">
-        <div class="dr" id="st_bio"><i class="ki">${ic(I.fp)}</i><div style="flex:1"><b>ใช้งานด้วยอัตลักษณ์บุคคล</b><small>การเข้าถึงด้วยอัตลักษณ์ เช่น ลายนิ้วมือ ใบหน้า</small></div><div class="tg${bioOn ? ' on' : ''}"></div></div>
-        <div class="dr" id="st_nt"><i class="ki">${ic(I.bl)}</i><div style="flex:1"><b>การแจ้งเตือน</b><small>รายละเอียดอื่น ๆ ของ แอปพลิเคชัน ThaiD</small></div><div class="tg${notiOn ? ' on' : ''}"></div></div>
-        <div class="dr" data-t="ประวัติการลงทะเบียน"><i class="ki">${ic(I.hi)}</i><div style="flex:1"><b>ประวัติการลงทะเบียน</b><small>ประวัติการลงทะเบียนในอุปกรณ์ที่ผ่านมา</small></div></div>
-      </div>
-      <div class="dg">
-        <div class="dr" data-t="เวอร์ชัน 3.2.2 (320202)"><i class="ki">${ic(I.in)}</i><div style="flex:1"><b>เกี่ยวกับ</b><small>เวอร์ชัน 3.2.2 (320202)</small></div></div>
-        <div class="dr" data-t="ตัวอย่าง: ย้ายอุปกรณ์"><i class="ki">${ic(I.dv)}</i><div style="flex:1"><b>ย้ายอุปกรณ์</b><small>แสดง QR Code สำหรับย้ายไปยังอุปกรณ์ใหม่</small></div></div>
-        <div class="dr" data-t="ตัวอย่าง: จัดการ Trust Application"><i class="ki">${ic(I.tr)}</i><div style="flex:1"><b>จัดการ Trust Application</b><small>ให้สิทธิ์การเข้าถึงโดยไม่ยืนยันตัวตนเพิ่มเติม</small></div></div>
-      </div>
-      <div class="dg">
-        <div class="dr" data-t="ตัวอย่าง: ยกเลิกการใช้งาน"><i class="kr">${ic(I.xc)}</i><div style="flex:1"><b class="rd">ยกเลิกการใช้งาน</b><small>ยกเลิกการใช้งาน แอปพลิเคชัน ThaiD</small></div></div>
-        <div class="dr" id="st_lo"><i class="kgr">${ic(I.lo)}</i><div style="flex:1"><b>ออกจากระบบ</b></div></div>
+  let idx = 0;
+  const a = $('#app');
+  const aw = a.clientWidth, ah = a.clientHeight;
+  const m = document.createElement('div');
+  m.className = 'md';
+  m.style.background = 'rgba(0,0,0,0.45)';
+  m.style.touchAction = 'none';
+  const w = portrait ? aw - 28 : ah - 180;
+  const h = portrait ? ah - 140 : aw - 72;
+  const rot = portrait ? '' : ' rotate(90deg)';
+  m.innerHTML = `
+    <button class="xb" id="vbk">✕</button>
+    ${imgs.length > 1 ? `<button class="xb" id="vnx" style="right:64px">›</button>` : ''}
+    ${imgs.length > 1 ? `<div class="vn" id="vcnt" style="top:auto;bottom:24px">1 / ${imgs.length}</div>` : ''}
+    <div id="vwrap" style="position:absolute;left:50%;top:50%;width:${w}px;height:${h}px;transform:translate(-50%,-50%)${rot};overflow:hidden;border-radius:12px">
+      <div id="vtrack" style="display:flex;width:${w * imgs.length}px;height:${h}px;transition:transform .35s cubic-bezier(.25,.8,.25,1);will-change:transform">
+        ${imgs.map(src => `<div class="vslide" style="flex:none;width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:center;overflow:hidden">
+          <img src="${src}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;background:transparent;box-shadow:0 12px 32px rgba(0,0,0,.35);transform-origin:center center;will-change:transform">
+        </div>`).join('')}
       </div>
     </div>`;
 
