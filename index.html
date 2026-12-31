@@ -972,28 +972,6 @@ function expand() {
     if (panning && e.touches.length === 0) panning = false;
   }, { passive: true });
 
-  // Double-tap zooms into the tapped spot or resets when already zoomed in
-  let lastTap = 0;
-  m.addEventListener('click', e => {
-    if (e.target === m || e.target.className === 'xb') { m.remove(); return; }
-    if (moved) return;
-    const now = Date.now();
-    if (now - lastTap < 300) {
-      if (zScale > 1.05) {
-        resetZoom(true);
-      } else {
-        const pt = toCardOffset(e.clientX, e.clientY);
-        zScale = 2.4;
-        zX = -pt.x * (zScale - 1);
-        zY = -pt.y * (zScale - 1);
-        clampPan();
-        applyTransform(true);
-      }
-      lastTap = 0;
-      return;
-    }
-    lastTap = now;
-  });
   // Single tap flips the card when unzoomed; close on backdrop or X button
   m.addEventListener('click', e => {
     if (e.target === m || e.target.className === 'xb') { m.remove(); return; }
