@@ -471,7 +471,27 @@ let S = {
   wmImg: '',
   wmX: 0,
   wmY: 0,
-  wmS: 1
+  wmS: 1,
+  wmSpd: 0.08,
+  wmAng: 0,
+  wm2On: false,
+  wm2Op: 0.55,
+  wm2Img: '',
+  wm2X: 0,
+  wm2Y: 0,
+  wm2S: 1,
+  wm2Spd: 0.08,
+  wm2Ang: 0,
+  wm2Inv: true,
+  wm3On: false,
+  wm3Op: 0.55,
+  wm3Img: '',
+  wm3X: 0,
+  wm3Y: 0,
+  wm3S: 1,
+  wm3Spd: 0.08,
+  wm3Ang: 0,
+  wm3Inv: false
 };
 
 try {
@@ -520,17 +540,28 @@ const DEFAULT_WM_SVG_B = makeWmSvg([
 ]);
 
 function wmOverlay() {
-  if (!S.wmOn || S.wmOp <= 0) return '';
-  if (S.wmImg) {
-    const st = `--wmo:${S.wmOp};--wmi:url("${S.wmImg}");--wmx:${S.wmX || 0}%;--wmy:${S.wmY || 0}%;--wms:${S.wmS || 1};`;
-    return `<div class="wm-wrap"><div class="wm" style='${st}'></div><div class="wm-sheen" style='${st}'></div></div>`;
+  const layers = [];
+  if (S.wmOn && S.wmOp > 0) {
+    if (S.wmImg) {
+      const st = `--wmo:${S.wmOp};--wmi:url("${S.wmImg}");--wmx:${S.wmX || 0}%;--wmy:${S.wmY || 0}%;--wms:${S.wmS || 1};--wa:${S.wmAng || 0}deg;`;
+      layers.push(`<div class="wm wm-l1" style='${st}'></div><div class="wm-sheen wm-l1" style='${st}'></div>`);
+    } else {
+      const stA = `--wmo:${S.wmOp};--wmi:${DEFAULT_WM_SVG_A};--wmx:${S.wmX || 0}%;--wmy:${S.wmY || 0}%;--wms:${S.wmS || 1};--wa:${S.wmAng || 0}deg;`;
+      const stB = `--wmo:${S.wmOp};--wmi:${DEFAULT_WM_SVG_B};--wmx:${S.wmX || 0}%;--wmy:${S.wmY || 0}%;--wms:${S.wmS || 1};--wa:${S.wmAng || 0}deg;`;
+      layers.push(`<div class="wm wm-l1" style='${stA}'></div><div class="wm-sheen wm-l1" style='${stA}'></div><div class="wm wm-l1 alt" style='${stB}'></div><div class="wm-sheen wm-l1 alt" style='${stB}'></div>`);
+    }
   }
-  const stA = `--wmo:${S.wmOp};--wmi:${DEFAULT_WM_SVG_A};--wmx:${S.wmX || 0}%;--wmy:${S.wmY || 0}%;--wms:${S.wmS || 1};`;
-  const stB = `--wmo:${S.wmOp};--wmi:${DEFAULT_WM_SVG_B};--wmx:${S.wmX || 0}%;--wmy:${S.wmY || 0}%;--wms:${S.wmS || 1};`;
-  return `<div class="wm-wrap">
-    <div class="wm" style='${stA}'></div><div class="wm-sheen" style='${stA}'></div>
-    <div class="wm alt" style='${stB}'></div><div class="wm-sheen alt" style='${stB}'></div>
-  </div>`;
+  if (S.wm2On && S.wm2Img && S.wm2Op > 0) {
+    const cls = S.wm2Inv ? 'wm-l2 alt' : 'wm-l2';
+    const st2 = `--wmo:${S.wm2Op};--wmi:url("${S.wm2Img}");--wmx:${S.wm2X || 0}%;--wmy:${S.wm2Y || 0}%;--wms:${S.wm2S || 1};--wa:${S.wm2Ang || 0}deg;`;
+    layers.push(`<div class="wm ${cls}" style='${st2}'></div><div class="wm-sheen ${cls}" style='${st2}'></div>`);
+  }
+  if (S.wm3On && S.wm3Img && S.wm3Op > 0) {
+    const cls = S.wm3Inv ? 'wm-l3 alt' : 'wm-l3';
+    const st3 = `--wmo:${S.wm3Op};--wmi:url("${S.wm3Img}");--wmx:${S.wm3X || 0}%;--wmy:${S.wm3Y || 0}%;--wms:${S.wm3S || 1};--wa:${S.wm3Ang || 0}deg;`;
+    layers.push(`<div class="wm ${cls}" style='${st3}'></div><div class="wm-sheen ${cls}" style='${st3}'></div>`);
+  }
+  return layers.length ? `<div class="wm-wrap">${layers.join('')}</div>` : '';
 }
 
 function applyType() {
@@ -604,7 +635,7 @@ function idbSet(key, val) {
 const save = () => {
   try {
     // Keep small settings in localStorage for instant boot
-    const lite = { ...S, fimg: '', bimg: '', wmImg: '', ph: '', docs: {}, bn: [], an: [] };
+    const lite = { ...S, fimg: '', bimg: '', wmImg: '', wm2Img: '', wm3Img: '', ph: '', docs: {}, bn: [], an: [] };
     localStorage.setItem('dp_prof', JSON.stringify(lite));
   } catch (e) {}
   // Persist full state (including all high-res images & PNG watermark) in IndexedDB
@@ -724,25 +755,39 @@ function bindGyro() {
   if (gyroBound || !window.DeviceOrientationEvent) return;
   gyroBound = true;
   let tx = 50, ty = 50, ta = 0;
-  let cx = 50, cy = 50, ca = 0;
+  const st = [
+    { cx: 50, cy: 50, ca: 0, sel: '.wm-l1', spdKey: 'wmSpd', angKey: 'wmAng' },
+    { cx: 50, cy: 50, ca: 0, sel: '.wm-l2', spdKey: 'wm2Spd', angKey: 'wm2Ang' },
+    { cx: 50, cy: 50, ca: 0, sel: '.wm-l3', spdKey: 'wm3Spd', angKey: 'wm3Ang' }
+  ];
   let raf = null;
 
   const tick = () => {
-    // Smooth damping / velocity easing
-    cx += (tx - cx) * 0.08;
-    cy += (ty - cy) * 0.08;
-    ca += (ta - ca) * 0.08;
-    $$('.cd:not(.bk)').forEach(c => {
-      const isExp = !!c.closest('.lm');
-      const wx = isExp ? cy : cx;
-      const wy = isExp ? (100 - cx) : cy;
-      const wa = isExp ? (ca - 90) : ca;
-      c.style.setProperty('--gx', wx.toFixed(2) + '%');
-      c.style.setProperty('--wx', wx.toFixed(2) + '%');
-      c.style.setProperty('--wy', wy.toFixed(2) + '%');
-      c.style.setProperty('--wa', wa.toFixed(2) + 'deg');
+    let moving = false;
+    const cards = $$('.cd:not(.bk)');
+    st.forEach(l => {
+      const spd = Math.max(0.01, Math.min(1, +S[l.spdKey] || 0.08));
+      const angOff = +S[l.angKey] || 0;
+      l.cx += (tx - l.cx) * spd;
+      l.cy += (ty - l.cy) * spd;
+      l.ca += (ta - l.ca) * spd;
+      if (Math.abs(tx - l.cx) > 0.05 || Math.abs(ty - l.cy) > 0.05 || Math.abs(ta - l.ca) > 0.05) {
+        moving = true;
+      }
+      cards.forEach(c => {
+        const isExp = !!c.closest('.lm');
+        const wx = isExp ? l.cy : l.cx;
+        const wy = isExp ? (100 - l.cx) : l.cy;
+        const wa = (isExp ? (l.ca - 90) : l.ca) + angOff;
+        c.querySelectorAll(l.sel).forEach(el => {
+          el.style.setProperty('--gx', wx.toFixed(2) + '%');
+          el.style.setProperty('--wx', wx.toFixed(2) + '%');
+          el.style.setProperty('--wy', wy.toFixed(2) + '%');
+          el.style.setProperty('--wa', wa.toFixed(2) + 'deg');
+        });
+      });
     });
-    if (Math.abs(tx - cx) > 0.05 || Math.abs(ty - cy) > 0.05 || Math.abs(ta - ca) > 0.05) {
+    if (moving) {
       raf = requestAnimationFrame(tick);
     } else {
       raf = null;
@@ -1619,9 +1664,81 @@ function doNav(i) {
           <div class="slr-h"><b>ขนาดลายน้ำ (Scale)</b><span id="wms_v">${Math.round((S.wmS || 1)*100)}%</span></div>
           <input type="range" id="wms_r" min="0.4" max="2.5" step="0.05" value="${S.wmS || 1}">
         </div>
+        <div class="slr">
+          <div class="slr-h"><b>ความเร็วไจโร (Gyro Speed)</b><span id="wmspd_v">${(+S.wmSpd || 0.08).toFixed(2)}</span></div>
+          <input type="number" id="wmspd_i" min="0.01" max="1" step="0.01" value="${(+S.wmSpd || 0.08).toFixed(2)}" style="width:100%;padding:8px 10px;border:1.5px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px">
+        </div>
+        <div class="slr">
+          <div class="slr-h"><b>มุมแสงสะท้อน (Shine Angle)</b><span id="wmang_v">${S.wmAng || 0}°</span></div>
+          <input type="range" id="wmang_r" min="-180" max="180" step="1" value="${S.wmAng || 0}">
+        </div>
         <div class="slr" style="display:flex;gap:8px;justify-content:center">
           <label class="bt2">อัปโหลดลายน้ำ PNG<input type="file" id="wm_up" accept="image/png,image/*" hidden></label>
           <button class="bt2" id="wm_cl">ใช้ลายน้ำเริ่มต้น</button>
+        </div>
+      </div>
+      <div class="dg">
+        <div class="dr" id="st_wm2_tg"><i class="ki">${ic('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/>')}</i><div style="flex:1"><b>ลายน้ำชั้นที่ 2 (PNG)</b><small>ทิศทางแสงแยกอิสระจากชั้นที่ 1</small></div><div class="tg${S.wm2On ? ' on' : ''}"></div></div>
+        <div class="dr" id="st_wm2_inv"><i class="kgr">${ic('<path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>')}</i><div style="flex:1"><b>สลับทิศทางแสง (กลับด้าน)</b><small>${S.wm2Inv ? 'ซ้าย → ขวา (ตรงข้ามชั้น 1)' : 'ขวา → ซ้าย (ทางเดียวกับชั้น 1)'}</small></div><div class="tg${S.wm2Inv ? ' on' : ''}"></div></div>
+        <div class="slr">
+          <div class="slr-h"><b>ความทึบชั้นที่ 2</b><span id="wm2_v">${Math.round((S.wm2Op)*100)}%</span></div>
+          <input type="range" id="wm2_r" min="0" max="1" step="0.01" value="${S.wm2Op}">
+        </div>
+        <div class="slr">
+          <div class="slr-h"><b>ตำแหน่งแนวนอน (X)</b><span id="wm2x_v">${S.wm2X || 0}%</span></div>
+          <input type="range" id="wm2x_r" min="-50" max="50" step="1" value="${S.wm2X || 0}">
+        </div>
+        <div class="slr">
+          <div class="slr-h"><b>ตำแหน่งแนวตั้ง (Y)</b><span id="wm2y_v">${S.wm2Y || 0}%</span></div>
+          <input type="range" id="wm2y_r" min="-50" max="50" step="1" value="${S.wm2Y || 0}">
+        </div>
+        <div class="slr">
+          <div class="slr-h"><b>ขนาดลายน้ำ (Scale)</b><span id="wm2s_v">${Math.round((S.wm2S || 1)*100)}%</span></div>
+          <input type="range" id="wm2s_r" min="0.4" max="2.5" step="0.05" value="${S.wm2S || 1}">
+        </div>
+        <div class="slr">
+          <div class="slr-h"><b>ความเร็วไจโร (Gyro Speed)</b><span id="wm2spd_v">${(+S.wm2Spd || 0.08).toFixed(2)}</span></div>
+          <input type="number" id="wm2spd_i" min="0.01" max="1" step="0.01" value="${(+S.wm2Spd || 0.08).toFixed(2)}" style="width:100%;padding:8px 10px;border:1.5px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px">
+        </div>
+        <div class="slr">
+          <div class="slr-h"><b>มุมแสงสะท้อน (Shine Angle)</b><span id="wm2ang_v">${S.wm2Ang || 0}°</span></div>
+          <input type="range" id="wm2ang_r" min="-180" max="180" step="1" value="${S.wm2Ang || 0}">
+        </div>
+        <div class="slr" style="display:flex;gap:8px;justify-content:center">
+          <label class="bt2">อัปโหลด PNG ชั้น 2<input type="file" id="wm2_up" accept="image/png,image/*" hidden></label>
+          <button class="bt2" id="wm2_cl">ลบ PNG ชั้น 2</button>
+        </div>
+      </div>
+      <div class="dg">
+        <div class="dr" id="st_wm3_tg"><i class="ki">${ic('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/>')}</i><div style="flex:1"><b>ลายน้ำชั้นที่ 3 (PNG)</b><small>ทิศทางแสงแยกอิสระจากชั้นที่ 1 และ 2</small></div><div class="tg${S.wm3On ? ' on' : ''}"></div></div>
+        <div class="dr" id="st_wm3_inv"><i class="kgr">${ic('<path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>')}</i><div style="flex:1"><b>สลับทิศทางแสง (กลับด้าน)</b><small>${S.wm3Inv ? 'ซ้าย → ขวา (กลับด้าน)' : 'ขวา → ซ้าย (ปกติ)'}</small></div><div class="tg${S.wm3Inv ? ' on' : ''}"></div></div>
+        <div class="slr">
+          <div class="slr-h"><b>ความทึบชั้นที่ 3</b><span id="wm3_v">${Math.round((S.wm3Op)*100)}%</span></div>
+          <input type="range" id="wm3_r" min="0" max="1" step="0.01" value="${S.wm3Op}">
+        </div>
+        <div class="slr">
+          <div class="slr-h"><b>ตำแหน่งแนวนอน (X)</b><span id="wm3x_v">${S.wm3X || 0}%</span></div>
+          <input type="range" id="wm3x_r" min="-50" max="50" step="1" value="${S.wm3X || 0}">
+        </div>
+        <div class="slr">
+          <div class="slr-h"><b>ตำแหน่งแนวตั้ง (Y)</b><span id="wm3y_v">${S.wm3Y || 0}%</span></div>
+          <input type="range" id="wm3y_r" min="-50" max="50" step="1" value="${S.wm3Y || 0}">
+        </div>
+        <div class="slr">
+          <div class="slr-h"><b>ขนาดลายน้ำ (Scale)</b><span id="wm3s_v">${Math.round((S.wm3S || 1)*100)}%</span></div>
+          <input type="range" id="wm3s_r" min="0.4" max="2.5" step="0.05" value="${S.wm3S || 1}">
+        </div>
+        <div class="slr">
+          <div class="slr-h"><b>ความเร็วไจโร (Gyro Speed)</b><span id="wm3spd_v">${(+S.wm3Spd || 0.08).toFixed(2)}</span></div>
+          <input type="number" id="wm3spd_i" min="0.01" max="1" step="0.01" value="${(+S.wm3Spd || 0.08).toFixed(2)}" style="width:100%;padding:8px 10px;border:1.5px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px">
+        </div>
+        <div class="slr">
+          <div class="slr-h"><b>มุมแสงสะท้อน (Shine Angle)</b><span id="wm3ang_v">${S.wm3Ang || 0}°</span></div>
+          <input type="range" id="wm3ang_r" min="-180" max="180" step="1" value="${S.wm3Ang || 0}">
+        </div>
+        <div class="slr" style="display:flex;gap:8px;justify-content:center">
+          <label class="bt2">อัปโหลด PNG ชั้น 3<input type="file" id="wm3_up" accept="image/png,image/*" hidden></label>
+          <button class="bt2" id="wm3_cl">ลบ PNG ชั้น 3</button>
         </div>
       </div>` : '';
     $('#st').innerHTML = `
@@ -1685,6 +1802,18 @@ function doNav(i) {
         $$('.wm, .wm-sheen').forEach(el => el.style.setProperty('--wms', S.wmS));
         save();
       };
+      $('#wmspd_i').oninput = e => {
+        const v = Math.max(0.01, Math.min(1, parseFloat(e.target.value) || 0.08));
+        S.wmSpd = v;
+        $('#wmspd_v').textContent = v.toFixed(2);
+        save();
+      };
+      $('#wmang_r').oninput = e => {
+        S.wmAng = +e.target.value;
+        $('#wmang_v').textContent = S.wmAng + '°';
+        $$('.wm, .wm-sheen').forEach(el => el.style.setProperty('--wa', S.wmAng + 'deg'));
+        save();
+      };
       $('#wm_up').onchange = e => {
         const fl = e.target.files[0];
         if (!fl) return;
@@ -1701,6 +1830,68 @@ function doNav(i) {
         paint();
         toast('กลับไปใช้ลายน้ำเริ่มต้นแล้ว');
       };
+      const bindWmLayer = (n, p) => {
+        $(`#st_${p}_tg`).onclick = () => { S[p + 'On'] = !S[p + 'On']; save(); paint(); doNav(4); };
+        $(`#st_${p}_inv`).onclick = () => { S[p + 'Inv'] = !S[p + 'Inv']; save(); paint(); doNav(4); };
+        $(`#${p}_r`).oninput = e => {
+          S[p + 'Op'] = +e.target.value;
+          $(`#${p}_v`).textContent = Math.round(S[p + 'Op'] * 100) + '%';
+          $$(`.wm-l${n}`).forEach(el => el.style.setProperty('--wmo', S[p + 'Op']));
+          save();
+        };
+        $(`#${p}x_r`).oninput = e => {
+          S[p + 'X'] = +e.target.value;
+          $(`#${p}x_v`).textContent = S[p + 'X'] + '%';
+          $$(`.wm-l${n}`).forEach(el => el.style.setProperty('--wmx', S[p + 'X'] + '%'));
+          save();
+        };
+        $(`#${p}y_r`).oninput = e => {
+          S[p + 'Y'] = +e.target.value;
+          $(`#${p}y_v`).textContent = S[p + 'Y'] + '%';
+          $$(`.wm-l${n}`).forEach(el => el.style.setProperty('--wmy', S[p + 'Y'] + '%'));
+          save();
+        };
+        $(`#${p}s_r`).oninput = e => {
+          S[p + 'S'] = +e.target.value;
+          $(`#${p}s_v`).textContent = Math.round(S[p + 'S'] * 100) + '%';
+          $$(`.wm-l${n}`).forEach(el => el.style.setProperty('--wms', S[p + 'S']));
+          save();
+        };
+        $(`#${p}spd_i`).oninput = e => {
+          const v = Math.max(0.01, Math.min(1, parseFloat(e.target.value) || 0.08));
+          S[p + 'Spd'] = v;
+          $(`#${p}spd_v`).textContent = v.toFixed(2);
+          save();
+        };
+        $(`#${p}ang_r`).oninput = e => {
+          S[p + 'Ang'] = +e.target.value;
+          $(`#${p}ang_v`).textContent = S[p + 'Ang'] + '°';
+          $$(`.wm-l${n}`).forEach(el => el.style.setProperty('--wa', S[p + 'Ang'] + 'deg'));
+          save();
+        };
+        $(`#${p}_up`).onchange = e => {
+          const fl = e.target.files[0];
+          if (!fl) return;
+          rs(fl, 900, 600, u => {
+            S[p + 'Img'] = u;
+            S[p + 'On'] = true;
+            save();
+            paint();
+            doNav(4);
+            toast(`อัปโหลดลายน้ำ PNG ชั้นที่ ${n} แล้ว`);
+          }, true);
+        };
+        $(`#${p}_cl`).onclick = () => {
+          S[p + 'Img'] = '';
+          S[p + 'On'] = false;
+          save();
+          paint();
+          doNav(4);
+          toast(`ลบลายน้ำ PNG ชั้นที่ ${n} แล้ว`);
+        };
+      };
+      bindWmLayer(2, 'wm2');
+      bindWmLayer(3, 'wm3');
     }
   }
   drawN();
