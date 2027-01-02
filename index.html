@@ -472,7 +472,8 @@ let S = {
   wmX: 0,
   wmY: 0,
   wmS: 1,
-  wmSpd: 0.08,
+  wmSpd: 0.6,
+  wmDamp: 1.0,
   wmAng: 0,
   wm2On: false,
   wm2Op: 0.55,
@@ -480,7 +481,8 @@ let S = {
   wm2X: 0,
   wm2Y: 0,
   wm2S: 1,
-  wm2Spd: 0.08,
+  wm2Spd: 0.6,
+  wm2Damp: 1.0,
   wm2Ang: 0,
   wm2Inv: true,
   wm3On: false,
@@ -489,7 +491,8 @@ let S = {
   wm3X: 0,
   wm3Y: 0,
   wm3S: 1,
-  wm3Spd: 0.08,
+  wm3Spd: 0.6,
+  wm3Damp: 1.0,
   wm3Ang: 0,
   wm3Inv: false
 };
@@ -754,11 +757,11 @@ let gyroBound = false;
 function bindGyro() {
   if (gyroBound || !window.DeviceOrientationEvent) return;
   gyroBound = true;
-  let tx = 50, ty = 50, ta = 0;
+  let rawG = 0, rawB = 0;
   const st = [
-    { cx: 50, cy: 50, ca: 0, sel: '.wm-l1', spdKey: 'wmSpd', angKey: 'wmAng' },
-    { cx: 50, cy: 50, ca: 0, sel: '.wm-l2', spdKey: 'wm2Spd', angKey: 'wm2Ang' },
-    { cx: 50, cy: 50, ca: 0, sel: '.wm-l3', spdKey: 'wm3Spd', angKey: 'wm3Ang' }
+    { cx: 50, cy: 50, ca: 0, sel: '.wm-l1', spdKey: 'wmSpd', dampKey: 'wmDamp', angKey: 'wmAng' },
+    { cx: 50, cy: 50, ca: 0, sel: '.wm-l2', spdKey: 'wm2Spd', dampKey: 'wm2Damp', angKey: 'wm2Ang' },
+    { cx: 50, cy: 50, ca: 0, sel: '.wm-l3', spdKey: 'wm3Spd', dampKey: 'wm3Damp', angKey: 'wm3Ang' }
   ];
   let raf = null;
 
@@ -766,12 +769,16 @@ function bindGyro() {
     let moving = false;
     const cards = $$('.cd:not(.bk)');
     st.forEach(l => {
-      const spd = Math.max(0.01, Math.min(1, +S[l.spdKey] || 0.08));
+      const sens = Math.max(0.1, Math.min(2.5, +S[l.spdKey] || 0.6));
+      const damp = Math.max(0.01, Math.min(1, +S[l.dampKey] || 1.0));
       const angOff = +S[l.angKey] || 0;
-      l.cx += (tx - l.cx) * spd;
-      l.cy += (ty - l.cy) * spd;
-      l.ca += (ta - l.ca) * spd;
-      if (Math.abs(tx - l.cx) > 0.05 || Math.abs(ty - l.cy) > 0.05 || Math.abs(ta - l.ca) > 0.05) {
+      const ltx = Math.max(0, Math.min(100, 50 + rawG * sens));
+      const lty = Math.max(0, Math.min(100, 50 + rawB * sens));
+      const lta = Math.max(-45, Math.min(45, (rawG + rawB) * (sens * 0.6)));
+      l.cx += (ltx - l.cx) * damp;
+      l.cy += (lty - l.cy) * damp;
+      l.ca += (lta - l.ca) * damp;
+      if (Math.abs(ltx - l.cx) > 0.05 || Math.abs(lty - l.cy) > 0.05 || Math.abs(lta - l.ca) > 0.05) {
         moving = true;
       }
       cards.forEach(c => {
@@ -797,11 +804,8 @@ function bindGyro() {
   const startListen = () => {
     window.addEventListener('deviceorientation', e => {
       if (e.gamma == null || e.beta == null) return;
-      const g = e.gamma;
-      const b = e.beta - 45;
-      tx = Math.max(0, Math.min(100, 50 + g * 1.4));
-      ty = Math.max(0, Math.min(100, 50 + b * 1.4));
-      ta = Math.max(-45, Math.min(45, g * 0.85 + b * 0.85));
+      rawG = e.gamma;
+      rawB = e.beta - 45;
       if (!raf) raf = requestAnimationFrame(tick);
     }, { passive: true });
   };
@@ -1665,8 +1669,12 @@ function doNav(i) {
           <input type="range" id="wms_r" min="0.4" max="2.5" step="0.05" value="${S.wmS || 1}">
         </div>
         <div class="slr">
-          <div class="slr-h"><b>ความเร็วไจโร (Gyro Speed)</b><span id="wmspd_v">${(+S.wmSpd || 0.08).toFixed(2)}</span></div>
-          <input type="number" id="wmspd_i" min="0.01" max="1" step="0.01" value="${(+S.wmSpd || 0.08).toFixed(2)}" style="width:100%;padding:8px 10px;border:1.5px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px">
+          <div class="slr-h"><b>ความไวแสงตามองศา (Tilt Speed)</b><span id="wmspd_v">${(+S.wmSpd || 0.6).toFixed(2)}</span></div>
+          <input type="range" id="wmspd_r" min="0.1" max="2.5" step="0.05" value="${(+S.wmSpd || 0.6).toFixed(2)}">
+        </div>
+        <div class="slr">
+          <div class="slr-h"><b>การหยุดนิ่ง / หน่วงแสง (Damp / Stop)</b><span id="wmdamp_v">${(+S.wmDamp || 1.0).toFixed(2)}</span></div>
+          <input type="range" id="wmdamp_r" min="0.02" max="1" step="0.02" value="${(+S.wmDamp || 1.0).toFixed(2)}">
         </div>
         <div class="slr">
           <div class="slr-h"><b>มุมแสงสะท้อน (Shine Angle)</b><span id="wmang_v">${S.wmAng || 0}°</span></div>
@@ -1697,8 +1705,12 @@ function doNav(i) {
           <input type="range" id="wm2s_r" min="0.4" max="2.5" step="0.05" value="${S.wm2S || 1}">
         </div>
         <div class="slr">
-          <div class="slr-h"><b>ความเร็วไจโร (Gyro Speed)</b><span id="wm2spd_v">${(+S.wm2Spd || 0.08).toFixed(2)}</span></div>
-          <input type="number" id="wm2spd_i" min="0.01" max="1" step="0.01" value="${(+S.wm2Spd || 0.08).toFixed(2)}" style="width:100%;padding:8px 10px;border:1.5px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px">
+          <div class="slr-h"><b>ความไวแสงตามองศา (Tilt Speed)</b><span id="wm2spd_v">${(+S.wm2Spd || 0.6).toFixed(2)}</span></div>
+          <input type="range" id="wm2spd_r" min="0.1" max="2.5" step="0.05" value="${(+S.wm2Spd || 0.6).toFixed(2)}">
+        </div>
+        <div class="slr">
+          <div class="slr-h"><b>การหยุดนิ่ง / หน่วงแสง (Damp / Stop)</b><span id="wm2damp_v">${(+S.wm2Damp || 1.0).toFixed(2)}</span></div>
+          <input type="range" id="wm2damp_r" min="0.02" max="1" step="0.02" value="${(+S.wm2Damp || 1.0).toFixed(2)}">
         </div>
         <div class="slr">
           <div class="slr-h"><b>มุมแสงสะท้อน (Shine Angle)</b><span id="wm2ang_v">${S.wm2Ang || 0}°</span></div>
@@ -1729,8 +1741,12 @@ function doNav(i) {
           <input type="range" id="wm3s_r" min="0.4" max="2.5" step="0.05" value="${S.wm3S || 1}">
         </div>
         <div class="slr">
-          <div class="slr-h"><b>ความเร็วไจโร (Gyro Speed)</b><span id="wm3spd_v">${(+S.wm3Spd || 0.08).toFixed(2)}</span></div>
-          <input type="number" id="wm3spd_i" min="0.01" max="1" step="0.01" value="${(+S.wm3Spd || 0.08).toFixed(2)}" style="width:100%;padding:8px 10px;border:1.5px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px">
+          <div class="slr-h"><b>ความไวแสงตามองศา (Tilt Speed)</b><span id="wm3spd_v">${(+S.wm3Spd || 0.6).toFixed(2)}</span></div>
+          <input type="range" id="wm3spd_r" min="0.1" max="2.5" step="0.05" value="${(+S.wm3Spd || 0.6).toFixed(2)}">
+        </div>
+        <div class="slr">
+          <div class="slr-h"><b>การหยุดนิ่ง / หน่วงแสง (Damp / Stop)</b><span id="wm3damp_v">${(+S.wm3Damp || 1.0).toFixed(2)}</span></div>
+          <input type="range" id="wm3damp_r" min="0.02" max="1" step="0.02" value="${(+S.wm3Damp || 1.0).toFixed(2)}">
         </div>
         <div class="slr">
           <div class="slr-h"><b>มุมแสงสะท้อน (Shine Angle)</b><span id="wm3ang_v">${S.wm3Ang || 0}°</span></div>
@@ -1802,10 +1818,16 @@ function doNav(i) {
         $$('.wm, .wm-sheen').forEach(el => el.style.setProperty('--wms', S.wmS));
         save();
       };
-      $('#wmspd_i').oninput = e => {
-        const v = Math.max(0.01, Math.min(1, parseFloat(e.target.value) || 0.08));
+      $('#wmspd_r').oninput = e => {
+        const v = +e.target.value;
         S.wmSpd = v;
         $('#wmspd_v').textContent = v.toFixed(2);
+        save();
+      };
+      $('#wmdamp_r').oninput = e => {
+        const v = +e.target.value;
+        S.wmDamp = v;
+        $('#wmdamp_v').textContent = v.toFixed(2);
         save();
       };
       $('#wmang_r').oninput = e => {
@@ -1857,10 +1879,16 @@ function doNav(i) {
           $$(`.wm-l${n}`).forEach(el => el.style.setProperty('--wms', S[p + 'S']));
           save();
         };
-        $(`#${p}spd_i`).oninput = e => {
-          const v = Math.max(0.01, Math.min(1, parseFloat(e.target.value) || 0.08));
+        $(`#${p}spd_r`).oninput = e => {
+          const v = +e.target.value;
           S[p + 'Spd'] = v;
           $(`#${p}spd_v`).textContent = v.toFixed(2);
+          save();
+        };
+        $(`#${p}damp_r`).oninput = e => {
+          const v = +e.target.value;
+          S[p + 'Damp'] = v;
+          $(`#${p}damp_v`).textContent = v.toFixed(2);
           save();
         };
         $(`#${p}ang_r`).oninput = e => {
